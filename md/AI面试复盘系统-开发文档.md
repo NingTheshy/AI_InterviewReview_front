@@ -1003,13 +1003,8 @@ InterviewAsyncServiceImpl.processInterview(interviewId)
     │       │       └── pollTaskResultWithRetry() - 轮询结果(最多150次)
     │       └── 返回转写文本
     │
-    ├── Step 1.5: 公司分级
-    │   └── CompanyClassifier.classify(companyName, industry, jdText)
-    │       ├── 根据公司名称、行业、JD 自动分级
-    │       └── 返回 CompanyTier (TIER_1 ~ TIER_5)
-    │
     ├── Step 2: 问题识别 + 评分 (processingStep=2)
-    │   └── ScoringService.analyzeAndScoreBatch(transcript, jd, resume, configId, tier)
+    │   └── ScoringService.analyzeWithRubricSnapshot(transcript, jd, resume, ...)
     │       ├── splitIntoSegments() - 拆分面试文本为独立问题段落
     │       ├── 分批评估 (每批 8 个问题)
     │       │   └── StructuredOutputInvoker.invoke() - 带重试和JSON修复
