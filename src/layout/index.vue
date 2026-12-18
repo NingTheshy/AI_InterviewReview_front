@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, provide } from 'vue'
 import { useAppStore } from '@/store/useAppStore'
 import Sidebar from './components/Sidebar.vue'
 import Navbar from './components/Navbar.vue'
@@ -7,6 +7,7 @@ import AppMain from './components/AppMain.vue'
 import TagsView from './components/TagsView.vue'
 
 const appStore = useAppStore()
+provide('paginationTarget', '#admin-pagination-target')
 const sidebarOpened = computed(() => appStore.sidebarOpened)
 
 function handleOverlayClick() {
@@ -31,6 +32,9 @@ onMounted(() => {
       <Navbar />
       <TagsView />
       <AppMain />
+      <div class="admin-pagination-dock">
+        <div id="admin-pagination-target"></div>
+      </div>
     </div>
   </div>
 </template>
@@ -66,11 +70,28 @@ onMounted(() => {
   background: #f5f7fa;
 }
 
+.admin-pagination-dock {
+  display: none;
+  position: fixed;
+  left: 218px;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  padding: 0 44px;
+  background: #fff;
+  border-top: 1px solid #e7edf2;
+}
+
+.admin-pagination-dock:has(.app-pagination) { display: block; }
+.sidebar-collapsed .admin-pagination-dock { left: 64px; }
+
 .drawer-bg {
   display: none;
 }
 
 @media screen and (max-width: 768px) {
+  .admin-pagination-dock,
+  .sidebar-collapsed .admin-pagination-dock { left: 0; padding: 0 14px; }
   .sidebar-container {
     position: absolute;
     z-index: 1000;

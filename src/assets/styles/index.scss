@@ -2,6 +2,9 @@
 @use './variables.scss';
 @use './sidebar.scss';
 @use './transition.scss';
+@use './editorial.scss';
+@use './experience-journal.scss';
+@use './form-focus.scss';
 
 /* 全局通用样式 */
 html, body, #app {

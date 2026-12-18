@@ -1,12 +1,14 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { createPaginationState } from '@/utils/pagination'
 import { ElMessage } from 'element-plus'
 import { getExperienceDetail, getExperienceComments, addComment,
   likeExperience, unlikeExperience, favoriteExperience, unfavoriteExperience } from '@/api/experience'
 import { useUserStore } from '@/store/useUserStore'
 import UserAvatar from '@/components/UserAvatar.vue'
 import ThreadComment from '@/components/ThreadComment.vue'
+import BackToList from '@/components/BackToList.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,7 +18,13 @@ const experience = ref(null)
 const comments = ref([])
 const commentText = ref('')
 const commentLoading = ref(false)
-const commentPagination = reactive({ page: 1, size: 20, total: 0 })
+const commentPagination = reactive(createPaginationState())
+const listPaths = ['/experiences', '/my-experiences', '/experience-favorites']
+const returnPath = computed(() => {
+  // Restrict return destinations to the three experience lists, including direct/shared links.
+  const candidates = [route.query.from, router.options.history.state.back]
+  return candidates.find(value => typeof value === 'string' && listPaths.includes(value.split(/[?#]/)[0])) || '/experiences'
+})
 function formatTime(value) { return value ? new Date(value).toLocaleString('zh-CN') : '--' }
 async function fetchDetail() {
   loading.value = true
@@ -55,11 +63,17 @@ async function submitComment() {
     ElMessage.success('评论成功')
   } finally { commentLoading.value = false }
 }
+function handleCommentSizeChange(size) {
+  commentPagination.size = size
+  commentPagination.page = 1
+  fetchComments()
+}
 onMounted(fetchDetail)
 </script>
 
 <template>
   <div class="experience-detail" v-loading="loading">
+    <BackToList :to="returnPath" />
     <template v-if="experience">
       <section class="card hero">
         <h1>{{ experience.title }}</h1>
@@ -90,10 +104,10 @@ onMounted(fetchDetail)
         <el-button v-else link type="primary" @click="router.push('/login')">登录后发表评论</el-button>
         <ThreadComment v-for="item in comments" :key="item.id" :item="item" :experience-id="route.params.id" @deleted="fetchComments" />
       </section>
-      <div v-if="commentPagination.total > commentPagination.size" class="pagination-wrapper">
-        <el-pagination v-model:current-page="commentPagination.page"
-                       :page-size="commentPagination.size" :total="commentPagination.total" layout="prev, pager, next"
-                       @current-change="fetchComments" />
+      <div v-if="commentPagination.total > 0" class="pagination-wrapper">
+        <BasePagination v-model:current-page="commentPagination.page"
+                       v-model:page-size="commentPagination.size" :total="commentPagination.total"
+                       @current-change="fetchComments" @size-change="handleCommentSizeChange" :disabled="loading" />
       </div>
     </template>
   </div>

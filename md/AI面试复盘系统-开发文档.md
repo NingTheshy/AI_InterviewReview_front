@@ -21,7 +21,6 @@
 | AI 分析 | 语音转文字 -> 问题识别 -> 多维度评分 -> 改进建议 |
 | 面试复盘 | 逐题评分卡片、雷达图、参考答案 |
 | 用户笔记 | 面试笔记、问题笔记 |
-| 问题收藏 | 收藏典型问题，便于反复学习 |
 | 面试分享 | 生成分享链接 / 发布面经 |
 | 面经广场 | 公开面经浏览、评论互动 |
 | 管理后台 | 用户管理、系统统计、AI 模型配置 |
@@ -381,7 +380,6 @@ server: {
   proxy: {
     '/auth': { target: 'http://localhost:8080', changeOrigin: true },
     '/interviews': { target: 'http://localhost:8080', changeOrigin: true },
-    '/favorites': { target: 'http://localhost:8080', changeOrigin: true },
     '/shares': { target: 'http://localhost:8080', changeOrigin: true },
     '/share': { target: 'http://localhost:8080', changeOrigin: true },
     '/experiences': { target: 'http://localhost:8080', changeOrigin: true },
@@ -412,7 +410,6 @@ server: {
 | 处理进度 | GET /interviews/{id}/status | 返回处理状态和步骤 |
 | 面试详情 | GET /interviews/{id} | 返回完整评分数据 |
 | 笔记保存 | PUT /interviews/{id}/note | 保存成功 |
-| 收藏功能 | POST /favorites | 收藏成功 |
 | 分享功能 | POST /interviews/{id}/share | 返回分享链接 |
 | 面经广场 | GET /experiences | 返回公开面经列表 |
 
@@ -821,7 +818,6 @@ async:
 | interview | 面试记录表 | 十万级 |
 | interview_question | 面试问题表 | 百万级 |
 | interview_note | 面试笔记表 | 十万级 |
-| interview_favorite | 问题收藏表 | 万级 |
 | interview_share | 面试分享表 | 万级 |
 
 **面经与评论（2 张表）：**
@@ -848,7 +844,6 @@ user (用户)
   │     │ 1:1
   │     ├── interview_note (面试笔记)
   │     │ 1:N
-  │     ├── interview_favorite (问题收藏)
   │     │ 1:N
   │     └── interview_share (面试分享/面经)
   │           │ 1:N
@@ -1076,21 +1071,7 @@ InterviewAsyncServiceImpl.processInterview(interviewId)
 
 ---
 
-### 7.4 收藏模块
-
-用户可以收藏面试中的问题，便于反复学习。
-
-#### 6.4.1 接口列表
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| POST | /favorites | 收藏问题 |
-| DELETE | /favorites/{id} | 取消收藏 |
-| GET | /favorites | 收藏列表（分页） |
-
----
-
-### 7.5 分享与面经模块
+### 7.4 分享与面经模块
 
 #### 6.5.1 分享机制
 

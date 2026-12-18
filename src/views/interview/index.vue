@@ -1,6 +1,8 @@
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { createPaginationState } from '@/utils/pagination'
+import { useUserStore } from '@/store/useUserStore'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getInterviewList, deleteInterview, retryInterview, getInterviewStatus,
@@ -27,11 +29,7 @@ const tableData = ref([])
 const recycleVisible = ref(false)
 const recycleLoading = ref(false)
 const recycleData = ref([])
-const pagination = reactive({
-  page: 1,
-  size: 12,
-  total: 0
-})
+const pagination = reactive(createPaginationState())
 
 // 面试类型选项
 const interviewTypeOptions = [
@@ -70,6 +68,7 @@ let pollTimer = null
 // 获取列表数据
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const params = {
       page: pagination.page,
@@ -90,7 +89,7 @@ async function fetchList() {
     // 对处理中的面试启动轮询
     startPolling()
   } catch (error) {
-    // 错误已在拦截器中处理
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -139,7 +138,7 @@ function goDetail(id) {
 
 // 删除面试
 async function handleDelete(row, event) {
-  event.stopPropagation()
+  event?.stopPropagation()
   try {
     await ElMessageBox.confirm(
       `确定要删除面试「${row.title || '未命名面试'}」吗？删除后 7 天内可从回收站恢复。`,
@@ -158,7 +157,7 @@ async function handleDelete(row, event) {
 
 // 仅失败或已取消任务允许从已有阶段重试
 async function handleRetry(row, event) {
-  event.stopPropagation()
+  event?.stopPropagation()
   try {
     await retryInterview(row.id)
     ElMessage.success('已重新提交处理')
@@ -171,7 +170,7 @@ async function handleRetry(row, event) {
 }
 
 async function handleCancelProcessing(row, event) {
-  event.stopPropagation()
+  event?.stopPropagation()
   await ElMessageBox.confirm('取消后会保留已完成阶段的数据，稍后可以继续重试。', '取消处理', {
     type: 'warning'
   })
@@ -181,7 +180,7 @@ async function handleCancelProcessing(row, event) {
 }
 
 async function handleReanalyze(row, event) {
-  event.stopPropagation()
+  event?.stopPropagation()
   await ElMessageBox.confirm('将使用当前默认 LLM 重新识别问答并评分，不会重复调用 ASR。', '重新分析', {
     type: 'warning'
   })
@@ -191,7 +190,7 @@ async function handleReanalyze(row, event) {
 }
 
 async function handleRename(row, event) {
-  event.stopPropagation()
+  event?.stopPropagation()
   const { value } = await ElMessageBox.prompt('请输入新标题', '修改标题', {
     inputValue: row.title,
     inputValidator: value => Boolean(value?.trim()) || '标题不能为空'
@@ -247,9 +246,9 @@ function formatFullTime(time) {
 
 // 评分颜色
 function getScoreColor(score) {
-  if (score >= 80) return '#67c23a'
-  if (score >= 60) return '#e6a23c'
-  return '#f56c6c'
+  if (score >= 80) return '#52705a'
+  if (score >= 60) return '#a47730'
+  return '#b34336'
 }
 
 function getScoreLabel(score) {
@@ -293,492 +292,114 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stopPolling()
 })
+
+const userStore = useUserStore()
+const loadError = ref(false)
+const hasFilters = computed(() => ['companyName', 'positionTitle', 'industry', 'interviewType', 'keyword'].some(key => searchForm[key]) || (searchForm.status != null && searchForm.status !== ''))
+
+async function handleArchiveCommand(command, item) {
+  const actions = { retry: handleRetry, cancel: handleCancelProcessing, reanalyze: handleReanalyze, rename: handleRename, delete: handleDelete }
+  try { await actions[command]?.(item) } catch { /* API errors are shown by the request interceptor; dialog cancellation is silent. */ }
+}
+
+function handleSizeChange(size) {
+  pagination.size = size
+  pagination.page = 1
+  fetchList()
+}
 </script>
 
+
 <template>
-  <div class="interview-page">
-    <!-- Hero 区域 -->
-    <div class="hero-section">
-      <div class="hero-content">
-        <h1 class="hero-title">我的面试记录</h1>
-        <p class="hero-desc">上传面试音频，AI 帮你复盘分析，提升面试表现</p>
-        <div class="hero-search">
-          <el-input
-            v-model="searchForm.keyword"
-            placeholder="搜索标题、公司或岗位..."
-            size="large"
-            clearable
-            @keyup.enter="handleSearch"
-            @clear="handleSearch"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-          <el-button type="primary" size="large" @click="goUpload">
-            <el-icon><Upload /></el-icon>
-            创建面试
-          </el-button>
-          <el-button size="large" plain @click="openRecycleBin">回收站</el-button>
-        </div>
-        <div class="quick-tags">
-          <span
-            v-for="item in interviewTypeOptions"
-            :key="item.value"
-            :class="['quick-tag', { active: searchForm.interviewType === item.value }]"
-            @click="quickFilter(item.value)"
-          >
-            {{ item.label }}
-          </span>
-        </div>
+  <div class="archive-page interview-page">
+    <header class="editorial-masthead">
+      <div>
+        <p class="editorial-kicker">PERSONAL INTERVIEW ARCHIVE / 面试档案</p>
+        <h1>每一次面试，都值得复盘。</h1>
+        <p class="masthead-description">整理你的面试记录，在问答与反馈中找到下一步。</p>
       </div>
+      <div class="masthead-actions">
+        <el-button type="primary" size="large" @click="goUpload"><el-icon><Plus /></el-icon>上传面试</el-button>
+        <el-button text @click="openRecycleBin"><el-icon><Delete /></el-icon>回收站</el-button>
+      </div>
+    </header>
+    <div class="archive-toolbar">
+      <h2 class="archive-title">我的面试<span class="archive-count">{{ pagination.total }} 份记录</span></h2>
+      <div class="archive-tabs" role="group" aria-label="按面试类型筛选">
+        <button v-for="item in interviewTypeOptions" :key="item.value" type="button"
+          :class="['archive-tab', { active: searchForm.interviewType === item.value }]"
+          :aria-pressed="searchForm.interviewType === item.value" @click="quickFilter(item.value)">{{ item.label }}</button>
+      </div>
+      <el-select v-model="searchForm.sortBy" class="archive-sort" aria-label="面试排序" popper-class="editorial-overlay" @change="handleSearch">
+        <el-option v-for="item in sortOptions" :key="item.value" :label="item.label" :value="item.value" />
+      </el-select>
     </div>
-
-    <!-- 筛选栏 -->
-    <div class="filter-bar">
-      <div class="filter-left">
-        <el-input
-          v-model="searchForm.companyName"
-          placeholder="公司名称"
-          clearable
-          style="width: 165px"
-        />
-        <el-input
-          v-model="searchForm.positionTitle"
-          placeholder="职位名称"
-          clearable
-          @keyup.enter="handleSearch"
-          style="width: 180px"
-        />
-        <el-select v-model="searchForm.status" placeholder="处理状态" clearable style="width: 145px">
-          <el-option v-for="(item, value) in statusMap" :key="value" :label="item.label" :value="Number(value)" />
-        </el-select>
-        <el-input
-          v-model="searchForm.industry"
-          placeholder="行业"
-          clearable
-          @keyup.enter="handleSearch"
-          style="width: 140px"
-        />
-        <el-button type="primary" @click="handleSearch">筛选</el-button>
-        <el-button @click="handleReset">重置</el-button>
+    <form class="archive-search" aria-label="面试筛选" @submit.prevent="handleSearch">
+      <el-input v-model="searchForm.keyword" class="search-keyword" placeholder="搜索标题、公司或岗位…" aria-label="搜索面试" clearable @clear="handleSearch"><template #prefix><el-icon><Search /></el-icon></template></el-input>
+      <el-input v-model="searchForm.companyName" class="search-company" placeholder="公司名称" aria-label="公司名称" clearable />
+      <el-input v-model="searchForm.positionTitle" class="search-position" placeholder="职位名称" aria-label="职位名称" clearable />
+      <el-select v-model="searchForm.status" class="search-status" placeholder="处理状态" aria-label="处理状态" popper-class="editorial-overlay" clearable>
+        <el-option v-for="(item, value) in statusMap" :key="value" :label="item.label" :value="Number(value)" />
+      </el-select>
+      <el-input v-model="searchForm.industry" class="search-industry" placeholder="行业" aria-label="行业" clearable />
+      <el-button type="primary" native-type="submit">筛选</el-button>
+      <el-button native-type="button" @click="handleReset">重置</el-button>
+    </form>
+    <div v-loading="loading" class="archive-list" :aria-busy="loading">
+      <div v-if="loadError" class="archive-empty" role="alert">
+        <p class="editorial-kicker">暂时无法读取档案</p><h2>面试记录加载失败</h2>
+        <p>请检查网络连接后重试。</p><el-button @click="fetchList">重新加载</el-button>
       </div>
-      <div class="filter-right">
-        <el-select v-model="searchForm.sortBy" @change="handleSearch" style="width: 165px">
-          <el-option v-for="item in sortOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
+      <div v-else-if="!loading && !tableData.length" class="archive-empty">
+        <span class="archive-empty-number">01 /</span><h2>{{ hasFilters ? '没有找到匹配的记录' : '从你的第一份面试复盘开始' }}</h2>
+        <p>{{ hasFilters ? '试试调整筛选条件，或查看全部面试。' : '上传音频，记录回答，让下一次表达更进一步。' }}</p>
+        <el-button v-if="hasFilters" @click="handleReset">清除筛选</el-button>
+        <el-button v-else type="primary" @click="goUpload">上传面试</el-button>
       </div>
-    </div>
-
-    <!-- 卡片列表 -->
-    <div class="card-grid" v-loading="loading">
-      <template v-if="!loading && tableData.length === 0">
-        <div class="empty-state">
-          <div class="empty-icon">📋</div>
-          <h3>暂无面试记录</h3>
-          <p>上传你的第一段面试音频，开始 AI 复盘之旅</p>
-          <el-button type="primary" size="large" @click="goUpload">
-            <el-icon><Upload /></el-icon>
-            上传面试
-          </el-button>
-        </div>
+      <template v-else>
+        <article v-for="(item, index) in tableData" :key="item.id" class="archive-row">
+          <span class="archive-index">{{ String((pagination.page - 1) * pagination.size + index + 1).padStart(2, '0') }}</span>
+          <div class="archive-record">
+            <h2><RouterLink :to="`/interview/${item.id}`">{{ item.title || '未命名面试' }}</RouterLink></h2>
+            <div class="archive-metadata">
+              <span>{{ item.companyName || '未填写公司' }}</span><span aria-hidden="true">/</span>
+              <span>{{ item.positionTitle || '未填写职位' }}</span>
+              <el-tag v-if="item.interviewType" type="info" size="small" effect="plain">{{ interviewTypeMap[item.interviewType] || item.interviewType }}</el-tag>
+              <el-tag :type="statusMap[item.status]?.type || 'info'" size="small" effect="plain">{{ statusMap[item.status]?.label || '未知状态' }}</el-tag>
+            </div>
+          </div>
+          <div class="archive-date"><time>{{ formatFullTime(item.createdAt) }}</time><br><span v-if="item.audioDuration">时长 {{ formatDuration(item.audioDuration) }}</span></div>
+          <div class="archive-score">
+            <template v-if="item.overallScore != null"><span class="archive-score-number" :style="{ color: getScoreColor(item.overallScore) }">{{ item.overallScore }}</span><span class="archive-score-label">{{ getScoreLabel(item.overallScore) }} · 综合评分</span></template>
+            <template v-else><span class="archive-score-empty">—</span><span class="archive-score-label">{{ item.status === 0 ? '分析中…' : '暂无评分' }}</span></template>
+          </div>
+          <div class="archive-actions">
+            <RouterLink :to="`/interview/${item.id}`" class="archive-open" :aria-label="`查看复盘：${item.title || '未命名面试'}`">查看复盘 <span aria-hidden="true">→</span></RouterLink>
+            <el-dropdown v-if="userStore.hasPermission('interview:manage')" trigger="click" popper-class="editorial-overlay" @command="command => handleArchiveCommand(command, item)">
+              <button type="button" class="archive-more" :aria-label="`更多操作：${item.title || '未命名面试'}`">更多操作 ···</button>
+              <template #dropdown><el-dropdown-menu>
+                <el-dropdown-item v-if="item.status === 2 || item.status === 3" command="retry">重试</el-dropdown-item>
+                <el-dropdown-item v-if="item.status === 0" command="cancel">取消处理</el-dropdown-item>
+                <el-dropdown-item v-if="item.status === 1" command="reanalyze">重新分析</el-dropdown-item>
+                <el-dropdown-item command="rename">修改标题</el-dropdown-item>
+                <el-dropdown-item command="delete" divided>删除面试</el-dropdown-item>
+              </el-dropdown-menu></template>
+            </el-dropdown>
+          </div>
+        </article>
       </template>
-      <div
-        v-for="item in tableData"
-        :key="item.id"
-        class="interview-card"
-        @click="goDetail(item.id)"
-      >
-        <div class="card-header">
-          <el-tag
-            :type="statusMap[item.status]?.type || 'info'"
-            size="small"
-            effect="plain"
-            round
-          >
-            {{ statusMap[item.status]?.label || '未知' }}
-          </el-tag>
-          <el-tag v-if="item.interviewType" size="small" type="info" effect="plain" round>
-            {{ interviewTypeMap[item.interviewType] || item.interviewType }}
-          </el-tag>
-        </div>
-        <h3 class="card-title">{{ item.title || '未命名面试' }}</h3>
-        <div class="card-company">
-          <span v-if="item.companyName" class="company">{{ item.companyName }}</span>
-          <span v-if="item.positionTitle" class="position">{{ item.positionTitle }}</span>
-        </div>
-        <div class="card-score" v-if="item.overallScore != null">
-          <div class="score-circle" :style="{ borderColor: getScoreColor(item.overallScore) }">
-            <span class="score-num" :style="{ color: getScoreColor(item.overallScore) }">{{ item.overallScore }}</span>
-          </div>
-          <span class="score-label" :style="{ color: getScoreColor(item.overallScore) }">
-            {{ getScoreLabel(item.overallScore) }}
-          </span>
-        </div>
-        <div class="card-score" v-else-if="item.status === 0">
-          <div class="score-loading">
-            <el-icon class="is-loading"><Loading /></el-icon>
-            <span>分析中...</span>
-          </div>
-        </div>
-        <div class="card-footer">
-          <span class="meta">{{ formatFullTime(item.createdAt) }}</span>
-          <span class="meta" v-if="item.audioDuration">{{ formatDuration(item.audioDuration) }}</span>
-          <div class="card-actions">
-            <el-button
-              v-if="item.status === 2 || item.status === 3"
-              v-permission="'interview:manage'"
-              type="warning"
-              size="small"
-              link
-              @click="handleRetry(item, $event)"
-            >
-              重试
-            </el-button>
-            <el-button
-              v-if="item.status === 0"
-              v-permission="'interview:manage'"
-              type="warning"
-              size="small"
-              link
-              @click="handleCancelProcessing(item, $event)"
-            >
-              取消
-            </el-button>
-            <el-button
-              v-if="item.status === 1"
-              v-permission="'interview:manage'"
-              type="primary"
-              size="small"
-              link
-              @click="handleReanalyze(item, $event)"
-            >
-              重新分析
-            </el-button>
-            <el-button v-permission="'interview:manage'" size="small" link @click="handleRename(item, $event)">改标题</el-button>
-            <el-button
-              v-permission="'interview:manage'"
-              type="danger"
-              size="small"
-              link
-              @click="handleDelete(item, $event)"
-            >
-              删除
-            </el-button>
-          </div>
-        </div>
-      </div>
     </div>
-
-    <!-- 分页 -->
-    <div class="pagination-wrapper" v-if="pagination.total > 0">
-      <el-pagination
-        v-model:current-page="pagination.page"
-        :page-size="pagination.size"
-        :total="pagination.total"
-        layout="prev, pager, next"
-        @current-change="handlePageChange"
-      />
+    <div v-if="pagination.total > 0 && !loadError" class="archive-pagination">
+      <BasePagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" :total="pagination.total" @current-change="handlePageChange" @size-change="handleSizeChange" :disabled="loading" />
     </div>
-
-    <el-drawer v-model="recycleVisible" title="面试回收站（保留 7 天）" size="520px">
+    <el-drawer v-model="recycleVisible" append-to-body class="editorial-overlay recycle-drawer" title="面试回收站 · 保留 7 天" size="min(520px, 100vw)">
       <div v-loading="recycleLoading">
         <el-empty v-if="!recycleData.length" description="回收站为空" />
         <div v-for="item in recycleData" :key="item.id" class="recycle-item">
-          <div>
-            <strong>{{ item.title }}</strong>
-            <p>{{ item.companyName || '未填写公司' }} · {{ item.positionTitle }}</p>
-          </div>
+          <div><strong>{{ item.title }}</strong><p>{{ item.companyName || '未填写公司' }} · {{ item.positionTitle }}</p></div>
           <el-button type="primary" plain @click="handleRestore(item)">恢复</el-button>
         </div>
       </div>
     </el-drawer>
   </div>
 </template>
-
-<style scoped>
-.interview-page {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 20px;
-  --accent: #0e758f;
-  --accent-soft: #e6f4f5;
-}
-
-.recycle-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.recycle-item p {
-  margin: 5px 0 0;
-  color: #909399;
-  font-size: 13px;
-}
-
-/* Hero 区域 */
-.hero-section {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(118deg, #073e4f 0%, #0d7189 54%, #15999b 100%);
-  border-radius: 20px;
-  padding: 42px;
-  margin-bottom: 24px;
-  color: #fff;
-  box-shadow: 0 16px 32px rgba(9, 91, 106, 0.2);
-}
-
-.hero-section::after {
-  content: '';
-  position: absolute;
-  width: 280px;
-  height: 280px;
-  right: -88px;
-  top: -150px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 50%;
-  box-shadow: 0 0 0 42px rgba(255, 255, 255, 0.05), 0 0 0 84px rgba(255, 255, 255, 0.03);
-}
-
-.hero-content { position: relative; z-index: 1; }
-
-.hero-title {
-  font-size: clamp(26px, 3vw, 32px);
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  margin: 0 0 8px;
-}
-
-.hero-desc {
-  font-size: 15px;
-  opacity: 0.85;
-  margin: 0 0 24px;
-}
-
-.hero-search {
-  display: flex;
-  gap: 12px;
-  max-width: 560px;
-}
-
-.hero-search .el-input {
-  flex: 1;
-}
-
-.hero-search .el-input :deep(.el-input__wrapper) {
-  border-radius: 12px;
-  box-shadow: 0 8px 18px rgba(0, 35, 42, 0.2);
-}
-
-.quick-tags {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-  flex-wrap: wrap;
-}
-
-.quick-tag {
-  padding: 4px 14px;
-  border-radius: 20px;
-  font-size: 13px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #fff;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.quick-tag:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-.quick-tag.active {
-  background: #fff;
-  color: #0d7189;
-  font-weight: 600;
-}
-
-/* 筛选栏 */
-.filter-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 20px;
-  padding: 18px 20px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(21, 59, 69, 0.07);
-  border-radius: 14px;
-  box-shadow: 0 8px 22px rgba(21, 59, 69, 0.05);
-}
-
-.filter-left {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.filter-left .el-button + .el-button { margin-left: 0; }
-
-/* 卡片网格 */
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 18px;
-  min-height: 200px;
-}
-
-.interview-card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow: 0 6px 18px rgba(21, 59, 69, 0.05);
-  border: 1px solid rgba(21, 59, 69, 0.08);
-}
-
-.interview-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 16px 28px rgba(15, 99, 115, 0.13);
-  border-color: rgba(15, 116, 144, 0.22);
-}
-
-.card-header {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.card-title {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #183d47;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card-company {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: #909399;
-}
-
-.card-company .company {
-  font-weight: 500;
-  color: #606266;
-}
-
-.card-company .position::before {
-  content: '·';
-  margin-right: 8px;
-}
-
-.card-score {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.score-circle {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 3px solid;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.score-num {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.score-label {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.score-loading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #909399;
-  font-size: 13px;
-}
-
-.card-footer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e8f0f1;
-  font-size: 12px;
-  color: #909399;
-}
-
-.card-actions {
-  margin-left: auto;
-}
-
-/* 空状态 */
-.empty-state {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 60px 20px;
-}
-
-.empty-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.empty-state h3 {
-  margin: 0 0 8px;
-  font-size: 18px;
-  color: #303133;
-}
-
-.empty-state p {
-  margin: 0 0 24px;
-  color: #909399;
-  font-size: 14px;
-}
-
-/* 分页 */
-.pagination-wrapper {
-  display: flex;
-  justify-content: center;
-  margin-top: auto;
-  padding-top: 24px;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: #f4f7f8;
-}
-
-@media (max-width: 640px) {
-  .hero-section { padding: 28px 22px; border-radius: 16px; }
-  .hero-search, .filter-bar, .filter-left { align-items: stretch; flex-direction: column; }
-  .hero-search .el-button { width: 100%; }
-  .filter-bar { gap: 12px; }
-  .filter-left :deep(.el-input), .filter-left :deep(.el-select), .filter-right :deep(.el-select) { width: 100% !important; }
-  .filter-left .el-button { width: 100%; }
-  .filter-right { width: 100%; }
-  .card-grid { grid-template-columns: 1fr; }
-}
-</style>

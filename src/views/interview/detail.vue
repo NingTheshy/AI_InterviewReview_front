@@ -6,10 +6,11 @@ import {
   getInterviewDetail, getInterviewNote, saveInterviewNote,
   getQuestionNote, saveQuestionNote, updateSpeakerRoles
 } from '@/api/interview'
-import { addFavorite } from '@/api/favorite'
 import {
   publishExperience, getPublicationCandidates, updatePublication, deletePublication
 } from '@/api/publication'
+import ReportDirectory from '@/components/ReportDirectory.vue'
+import BackToList from '@/components/BackToList.vue'
 import axios from 'axios'
 import { getToken } from '@/utils/auth'
 import * as echarts from 'echarts'
@@ -106,12 +107,16 @@ onBeforeUnmount(() => {
 // 雷达图
 const radarChartRef = ref(null)
 let radarChart = null
+let chartResizeObserver = null
 
 function initRadarChart() {
   if (!radarChartRef.value || !interview.value) return
   if (radarChart) radarChart.dispose()
 
   radarChart = echarts.init(radarChartRef.value)
+  chartResizeObserver?.disconnect()
+  chartResizeObserver = new ResizeObserver(() => radarChart?.resize())
+  chartResizeObserver.observe(radarChartRef.value)
   const data = [
     interview.value.dimensionContent || 0,
     interview.value.dimensionLogic || 0,
@@ -130,31 +135,21 @@ function initRadarChart() {
         { name: '沟通能力', max: 100 }
       ],
       radius: '65%',
-      axisName: { color: '#606266', fontSize: 13 }
+      axisName: { color: '#75786d', fontSize: 12 },
+      splitLine: { lineStyle: { color: '#d8d6cb' } },
+      splitArea: { areaStyle: { color: ['#f7f4ed', '#eeece3'] } },
+      axisLine: { lineStyle: { color: '#d8d6cb' } }
     },
     series: [{
       type: 'radar',
       data: [{
         value: data,
-        areaStyle: { color: 'rgba(102, 126, 234, 0.2)' },
-        lineStyle: { color: '#667eea', width: 2 },
-        itemStyle: { color: '#667eea' }
+        areaStyle: { color: 'rgba(110, 129, 106, 0.15)' },
+        lineStyle: { color: '#6e816a', width: 2 },
+        itemStyle: { color: '#6e816a' }
       }]
     }]
   })
-}
-
-// 收藏题目
-async function handleFavoriteQuestion(questionId) {
-  try {
-    await addFavorite({
-      interviewId: Number(route.params.id),
-      questionId: questionId
-    })
-    ElMessage.success('收藏成功')
-  } catch (error) {
-    // 错误已在拦截器中处理
-  }
 }
 
 // 公开面经发布
@@ -276,6 +271,7 @@ const interviewTypeMap = {
 // 获取详情
 async function fetchDetail() {
   loading.value = true
+  loadError.value = false
   try {
     const res = await getInterviewDetail(route.params.id)
     interview.value = res.data
@@ -285,7 +281,7 @@ async function fetchDetail() {
       initRadarChart()
     })
   } catch (error) {
-    // 错误已在拦截器中处理
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -351,9 +347,9 @@ function formatTime(time) {
 
 // 评分颜色
 function getScoreColor(score) {
-  if (score >= 80) return '#67c23a'
-  if (score >= 60) return '#e6a23c'
-  return '#f56c6c'
+  if (score >= 80) return '#52705a'
+  if (score >= 60) return '#a47730'
+  return '#b34336'
 }
 
 function getScoreLabel(score) {
@@ -370,87 +366,72 @@ function goBack() {
 onMounted(() => {
   fetchDetail()
 })
+
+const loadError = ref(false)
+const hasScoreAnalysis = computed(() => interview.value?.overallScore != null || Object.keys(interview.value?.difficultySummary || {}).length > 0)
+const hasQuestions = computed(() => Boolean(interview.value?.questions?.length || interview.value?.archivedQuestions?.length))
+const hasRecording = computed(() => Boolean(interview.value?.audioFilePath || interview.value?.transcriptText || dialogueTurns.value.length || transcriptSegments.value.length))
+const reportSections = computed(() => [
+  { id: 'report-overview', label: '整体表现' },
+  ...(hasScoreAnalysis.value ? [{ id: 'report-scoring', label: '评分分析' }] : []),
+  ...(hasQuestions.value ? [{ id: 'report-questions', label: '逐题复盘' }] : []),
+  ...(hasRecording.value ? [{ id: 'report-recording', label: '录音与转写' }] : []),
+  { id: 'report-notes', label: '面试笔记' }
+])
+function sectionNumber(id) {
+  return String(reportSections.value.findIndex(section => section.id === id) + 1).padStart(2, '0')
+}
+onBeforeUnmount(() => {
+  chartResizeObserver?.disconnect()
+  radarChart?.dispose()
+  radarChart = null
+})
 </script>
 
+
 <template>
-  <div class="interview-detail" v-loading="loading">
-    <template v-if="interview">
-      <!-- 返回按钮 -->
-      <div class="back-bar">
-        <el-button text @click="goBack">
-          <el-icon><ArrowLeft /></el-icon>
-          返回列表
-        </el-button>
-      </div>
-
-      <!-- 顶部信息卡片 -->
-      <div class="hero-card">
-        <div class="hero-info">
-          <div class="hero-tags">
-            <el-tag v-if="interview.interviewType" effect="plain" round size="small">
-              {{ interviewTypeMap[interview.interviewType] || interview.interviewType }}
-            </el-tag>
-          </div>
-          <h1 class="hero-title">{{ interview.title || '面试详情' }}</h1>
-          <div class="hero-meta">
-            <span v-if="interview.companyName">{{ interview.companyName }}</span>
-            <span v-if="interview.positionTitle">{{ interview.positionTitle }}</span>
-            <span v-if="interview.industry">{{ interview.industry }}</span>
-            <span>{{ formatDuration(interview.audioDuration) }}</span>
-            <span>{{ formatTime(interview.createdAt) }}</span>
-          </div>
-        </div>
-        <div class="hero-actions">
-          <el-button v-if="transcriptSegments.length" v-permission="'interview:manage'" round @click="openSpeakerDialog">
-            校正说话人
-          </el-button>
-          <el-button v-if="interview.status === 1" v-permission="'experience:publish'" round :loading="publicationLoading" @click="openPublicationDialog">
-            <el-icon><Promotion /></el-icon>
-            发布面经
-          </el-button>
-          <div class="hero-score" v-if="interview.overallScore != null">
-            <div class="big-score" :style="{ color: getScoreColor(interview.overallScore) }">
-              {{ interview.overallScore }}
+  <div v-loading="loading" class="interview-detail" :aria-busy="loading">
+    <BackToList to="/interviews" label="返回面试列表" />
+    <div v-if="loadError" class="archive-empty" role="alert"><h2>复盘报告加载失败</h2><p>请检查网络连接后重新加载。</p><el-button @click="fetchDetail">重新加载</el-button></div>
+    <template v-else-if="interview">
+      <div class="report-layout">
+        <ReportDirectory :sections="reportSections" />
+        <div class="report-body">
+          <header class="report-header">
+            <div class="hero-info">
+              <p class="editorial-kicker">INTERVIEW REVIEW / 复盘报告</p>
+              <h1 class="editorial-heading">{{ interview.title || '面试详情' }}</h1>
+              <div class="hero-meta"><span v-if="interview.companyName">{{ interview.companyName }}</span><span v-if="interview.positionTitle">{{ interview.positionTitle }}</span><span v-if="interview.industry">{{ interview.industry }}</span><span>{{ formatDuration(interview.audioDuration) }}</span><time>{{ formatTime(interview.createdAt) }}</time></div>
+              <el-tag v-if="interview.interviewType" size="small" effect="plain">{{ interviewTypeMap[interview.interviewType] || interview.interviewType }}</el-tag>
             </div>
-            <div class="score-desc" :style="{ color: getScoreColor(interview.overallScore) }">
-              {{ getScoreLabel(interview.overallScore) }}
+            <div class="hero-actions">
+              <el-button v-if="transcriptSegments.length" v-permission="'interview:manage'" @click="openSpeakerDialog">校正说话人</el-button>
+              <el-button v-if="interview.status === 1" v-permission="'experience:publish'" :loading="publicationLoading" @click="openPublicationDialog">发布面经 ↗</el-button>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <el-alert
-        v-if="interview.status !== 1 || interview.reanalysisStatus"
-        :type="interview.status === 2 ? 'error' : 'info'"
-        :closable="false"
-        show-icon
-        class="status-alert"
-        :title="interview.status === 0 ? `处理中：${interview.processingStep || 0}/4` : interview.status === 2 ? (interview.errorMessage || '处理失败') : interview.status === 3 ? '处理已取消，可从列表继续重试' : `重新分析状态：${interview.reanalysisStatus}`"
-      />
-
-      <!-- 音频播放器 -->
-      <div class="section-card" v-if="interview.audioFilePath">
-        <h3 class="section-title">🎙️ 面试音频</h3>
-        <div v-if="audioLoading" style="text-align: center; padding: 20px;">
-          <el-icon class="is-loading" :size="24"><Loading /></el-icon>
-          <span style="margin-left: 8px; color: #909399;">音频加载中...</span>
-        </div>
-        <audio v-show="!audioLoading && audioUrl" ref="audioRef" controls :src="audioUrl" style="width: 100%; border-radius: 8px;">
-          您的浏览器不支持音频播放
-        </audio>
-        <div class="speed-control">
-          <span class="speed-label">倍速：</span>
-          <el-radio-group v-model="playbackRate" size="small" @change="changeSpeed">
-            <el-radio-button v-for="rate in speedOptions" :key="rate" :value="rate">
-              {{ rate }}x
-            </el-radio-button>
-          </el-radio-group>
-        </div>
-      </div>
-
+          </header>
+          <el-alert v-if="interview.status !== 1 || interview.reanalysisStatus" :type="interview.status === 2 ? 'error' : 'info'" :closable="false" show-icon class="status-alert"
+            :title="interview.status === 0 ? `处理中：${interview.processingStep || 0}/4` : interview.status === 2 ? (interview.errorMessage || '处理失败') : interview.status === 3 ? '处理已取消，可从列表继续重试' : `重新分析状态：${interview.reanalysisStatus}`" />
+          <section id="report-overview" class="report-section" tabindex="-1" aria-labelledby="overview-title">
+            <h2 id="overview-title" class="report-section-heading"><span>{{ sectionNumber('report-overview') }}</span>整体表现与改进建议</h2>
+            <div class="overview-grid">
+              <div class="overview-score">
+                <div class="overview-score-value"><span>{{ interview.overallScore ?? '—' }}</span><small v-if="interview.overallScore != null">/ 100</small></div>
+                <p v-if="interview.overallScore != null"><i :style="{ background: getScoreColor(interview.overallScore) }"></i>综合评分 · {{ getScoreLabel(interview.overallScore) }}</p>
+                <p v-else>{{ interview.status === 0 ? '正在生成评分与建议' : '暂无综合评分' }}</p>
+              </div>
+              <div class="overview-findings">
+                <div v-if="interview.strengths" class="overview-finding strengths"><h3>优势</h3><p>{{ interview.strengths }}</p></div>
+                <div v-if="interview.weaknesses" class="overview-finding weaknesses"><h3>不足</h3><p>{{ interview.weaknesses }}</p></div>
+                <p v-if="!interview.strengths && !interview.weaknesses" class="report-placeholder">{{ interview.status === 0 ? '分析完成后，这里将呈现你的整体表现。' : '本次报告暂无优势与不足总结，可在下方查看已有分析。' }}</p>
+              </div>
+            </div>
+            <div v-if="interview.improvementSummary" class="overview-improvement"><h3>下一步改进</h3><p>{{ interview.improvementSummary }}</p></div>
+          </section>
+          <section id="report-scoring" class="report-section" tabindex="-1" aria-labelledby="report-scoring-title" v-if="hasScoreAnalysis">
+            <h2 id="report-scoring-title" class="report-section-heading"><span>{{ sectionNumber('report-scoring') }}</span>评分分析</h2>
       <!-- 维度评分 -->
       <div class="section-card" v-if="interview.overallScore != null">
-        <h3 class="section-title">📊 评分维度</h3>
+        <h3 class="section-title">维度表现</h3>
         <div class="dimension-content">
           <div ref="radarChartRef" class="radar-chart"></div>
           <div class="dimension-bars">
@@ -497,58 +478,13 @@ onMounted(() => {
         </el-table>
       </div>
 
-      <div class="section-card" v-if="interview.improvementSummary || interview.strengths || interview.weaknesses">
-        <h3 class="section-title">💡 AI 改进建议</h3>
-        <div class="suggestion-grid">
-          <div class="suggestion-card strengths" v-if="interview.strengths">
-            <div class="suggestion-header">
-              <span class="suggestion-icon">✅</span>
-              <span>优势</span>
-            </div>
-            <p>{{ interview.strengths }}</p>
-          </div>
-          <div class="suggestion-card weaknesses" v-if="interview.weaknesses">
-            <div class="suggestion-header">
-              <span class="suggestion-icon">⚠️</span>
-              <span>不足</span>
-            </div>
-            <p>{{ interview.weaknesses }}</p>
-          </div>
-          <div class="suggestion-card summary" v-if="interview.improvementSummary">
-            <div class="suggestion-header">
-              <span class="suggestion-icon">📝</span>
-              <span>总结</span>
-            </div>
-            <p>{{ interview.improvementSummary }}</p>
-          </div>
-        </div>
-      </div>
 
-      <!-- 转写文本 -->
-      <div class="section-card" v-if="interview.transcriptText">
-        <h3 class="section-title">📄 角色化转写</h3>
-        <el-alert v-if="transcriptSegments.some(segment => segment.speakerRole === 'UNKNOWN')"
-                  title="部分说话人角色尚无法确认，请使用上方“校正说话人”指定面试官和应聘者。"
-                  type="warning" :closable="false" show-icon />
-        <div v-if="dialogueTurns.length" class="segment-list">
-          <div v-for="turn in dialogueTurns" :key="turn.turnIndex" class="segment-item">
-            <div class="segment-meta">
-              <el-tag size="small" :type="turn.role === 'CANDIDATE' ? 'success' : turn.role === 'INTERVIEWER' ? 'primary' : 'info'">
-                {{ turn.role === 'CANDIDATE' ? '应聘者' : turn.role === 'INTERVIEWER' ? '面试官' : '未知角色' }}
-              </el-tag>
-              <span>{{ turn.speakerId || 'unknown' }}</span>
-              <span>{{ Math.floor((turn.startTimeMs || 0) / 1000) }}s–{{ Math.floor((turn.endTimeMs || 0) / 1000) }}s</span>
-              <span>合并 {{ turn.sourceSentenceIndexes?.length || 1 }} 个原始片段</span>
-            </div>
-            <p>{{ turn.text }}</p>
-          </div>
-        </div>
-        <div v-else class="transcript-text">{{ interview.transcriptText }}</div>
-      </div>
-
+          </section>
+          <section id="report-questions" class="report-section" tabindex="-1" aria-labelledby="report-questions-title" v-if="hasQuestions">
+            <h2 id="report-questions-title" class="report-section-heading"><span>{{ sectionNumber('report-questions') }}</span>逐题复盘</h2>
       <!-- 题目评分 -->
       <div class="section-card" v-if="interview.questions && interview.questions.length > 0">
-        <h3 class="section-title">📋 题目评分（{{ interview.questions.length }} 题）</h3>
+        <h3 class="section-title">题目评分（{{ interview.questions.length }} 题）</h3>
         <el-collapse class="score-list">
           <el-collapse-item
             v-for="q in interview.questions"
@@ -566,14 +502,6 @@ onMounted(() => {
                 <span class="question-score" :style="{ color: getScoreColor(q.score) }">
                   {{ q.score == null ? '--' : `${q.score} 分` }}
                 </span>
-                <el-button
-                  type="warning"
-                  size="small"
-                  circle
-                  @click.stop="handleFavoriteQuestion(q.id)"
-                >
-                  <el-icon><Star /></el-icon>
-                </el-button>
               </div>
             </template>
             <div class="question-content">
@@ -651,22 +579,22 @@ onMounted(() => {
                 </div>
               </div>
               <div class="question-section tip" v-if="q.improvementTip">
-                <h4>💡 改进建议</h4>
+                <h4>改进建议</h4>
                 <p>{{ q.improvementTip }}</p>
               </div>
               <div class="question-section difference" v-if="q.answerDifference">
-                <h4>🔎 关键差距</h4>
+                <h4>关键差距</h4>
                 <p>{{ q.answerDifference }}</p>
               </div>
               <div class="question-section ref" v-if="q.referenceAnswer">
-                <h4>📖 参考答案</h4>
+                <h4>参考答案</h4>
                 <p>{{ q.referenceAnswer }}</p>
                 <p v-if="q.rubricDetail?.keyPoints?.length" class="reference-key-points">
                   关键要点：{{ q.rubricDetail.keyPoints.join('、') }}
                 </p>
               </div>
               <div class="question-section note">
-                <h4>📝 我的笔记</h4>
+                <h4>我的笔记</h4>
                 <el-input
                   v-model="questionNotes[q.id]"
                   type="textarea"
@@ -683,18 +611,72 @@ onMounted(() => {
       </div>
 
       <div class="section-card" v-if="interview.archivedQuestions?.length">
-        <h3 class="section-title">🗃️ 已归档问题（{{ interview.archivedQuestions.length }}）</h3>
+        <h3 class="section-title">已归档问题（{{ interview.archivedQuestions.length }}）</h3>
         <el-collapse>
           <el-collapse-item v-for="q in interview.archivedQuestions" :key="q.id" :title="q.questionText" :name="q.id">
             <p>{{ q.answerText }}</p>
-            <el-button size="small" type="warning" plain @click="handleFavoriteQuestion(q.id)">收藏/查看历史内容</el-button>
           </el-collapse-item>
         </el-collapse>
       </div>
 
+
+          </section>
+          <section id="report-recording" class="report-section" tabindex="-1" aria-labelledby="report-recording-title" v-if="hasRecording">
+            <h2 id="report-recording-title" class="report-section-heading"><span>{{ sectionNumber('report-recording') }}</span>录音与转写</h2>
+      <!-- 音频播放器 -->
+      <div class="section-card" v-if="interview.audioFilePath">
+        <h3 class="section-title">面试音频</h3>
+        <div v-if="audioLoading" style="text-align: center; padding: 20px;">
+          <el-icon class="is-loading" :size="24"><Loading /></el-icon>
+          <span style="margin-left: 8px; color: #909399;">音频加载中...</span>
+        </div>
+        <audio v-show="!audioLoading && audioUrl" ref="audioRef" controls :src="audioUrl" style="width: 100%; border-radius: 8px;">
+          您的浏览器不支持音频播放
+        </audio>
+        <div class="speed-control">
+          <span class="speed-label">倍速：</span>
+          <el-radio-group v-model="playbackRate" size="small" @change="changeSpeed">
+            <el-radio-button v-for="rate in speedOptions" :key="rate" :value="rate">
+              {{ rate }}x
+            </el-radio-button>
+          </el-radio-group>
+        </div>
+      </div>
+
+      <!-- 转写文本 -->
+      <div class="section-card" v-if="interview.transcriptText || dialogueTurns.length || transcriptSegments.length">
+        <h3 class="section-title">角色化转写</h3>
+        <el-alert v-if="transcriptSegments.some(segment => segment.speakerRole === 'UNKNOWN')"
+                  title="部分说话人角色尚无法确认，请使用上方“校正说话人”指定面试官和应聘者。"
+                  type="warning" :closable="false" show-icon />
+        <div v-if="dialogueTurns.length" class="segment-list">
+          <div v-for="turn in dialogueTurns" :key="turn.turnIndex" class="segment-item">
+            <div class="segment-meta">
+              <el-tag size="small" :type="turn.role === 'CANDIDATE' ? 'success' : turn.role === 'INTERVIEWER' ? 'primary' : 'info'">
+                {{ turn.role === 'CANDIDATE' ? '应聘者' : turn.role === 'INTERVIEWER' ? '面试官' : '未知角色' }}
+              </el-tag>
+              <span>{{ turn.speakerId || 'unknown' }}</span>
+              <span>{{ Math.floor((turn.startTimeMs || 0) / 1000) }}s–{{ Math.floor((turn.endTimeMs || 0) / 1000) }}s</span>
+              <span>合并 {{ turn.sourceSentenceIndexes?.length || 1 }} 个原始片段</span>
+            </div>
+            <p>{{ turn.text }}</p>
+          </div>
+        </div>
+        <div v-else-if="transcriptSegments.length" class="segment-list">
+          <div v-for="(segment, index) in transcriptSegments" :key="index" class="segment-item">
+            <div class="segment-meta"><span>{{ segment.speakerId || '未知说话人' }}</span></div><p>{{ segment.text }}</p>
+          </div>
+        </div>
+        <div v-else class="transcript-text">{{ interview.transcriptText }}</div>
+      </div>
+
+
+          </section>
+          <section id="report-notes" class="report-section" tabindex="-1" aria-labelledby="report-notes-title" >
+            <h2 id="report-notes-title" class="report-section-heading"><span>{{ sectionNumber('report-notes') }}</span>面试笔记</h2>
       <!-- 面试笔记 -->
       <div class="section-card">
-        <h3 class="section-title">📝 面试笔记</h3>
+        <h3 class="section-title">记录与思考</h3>
         <el-input
           v-model="interviewNote"
           type="textarea"
@@ -706,7 +688,11 @@ onMounted(() => {
         </el-button>
       </div>
 
-      <el-dialog v-model="publicationDialogVisible" title="发布题目面经" width="780px">
+
+          </section>
+        </div>
+      </div>
+      <el-dialog class="editorial-overlay" v-model="publicationDialogVisible" title="发布题目面经" width="780px">
         <el-alert
           v-if="publication?.moderationStatus === 'BLOCKED'"
           type="error"
@@ -757,7 +743,7 @@ onMounted(() => {
         </template>
       </el-dialog>
 
-      <el-dialog v-model="speakerDialogVisible" title="校正说话人角色" width="520px">
+      <el-dialog class="editorial-overlay" v-model="speakerDialogVisible" title="校正说话人角色" width="520px">
         <p class="dialog-hint">只修改角色映射，不改变原始转写文本和时间戳；保存后仅重新执行问答识别和评分。</p>
         <div v-for="mapping in speakerMappings" :key="mapping.speakerId" class="speaker-row">
           <strong>{{ mapping.speakerId }}</strong>
@@ -776,388 +762,6 @@ onMounted(() => {
   </div>
 </template>
 
-<style scoped>
-.interview-detail {
-  padding-bottom: 40px;
-}
-
-.back-bar {
-  margin-bottom: 16px;
-}
-
-.status-alert {
-  margin: 14px 0;
-}
-
-.segment-list {
-  display: grid;
-  gap: 12px;
-}
-
-.segment-item {
-  padding: 14px 16px;
-  border: 1px solid #e4e7ed;
-  border-radius: 10px;
-  background: #fafbfc;
-}
-
-.segment-item p {
-  margin: 8px 0 0;
-  line-height: 1.75;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.segment-meta,
-.speaker-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.segment-meta span {
-  color: #909399;
-  font-size: 12px;
-}
-
-.speaker-row {
-  justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.dialog-hint {
-  margin-top: 0;
-  color: #606266;
-  line-height: 1.6;
-}
-
-/* 顶部信息卡片 */
-.hero-card {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16px;
-  padding: 32px;
-  color: #fff;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.hero-info {
-  flex: 1;
-}
-
-.hero-tags {
-  margin-bottom: 10px;
-}
-
-.hero-tags .el-tag {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #fff;
-}
-
-.hero-title {
-  margin: 0 0 12px;
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.hero-meta {
-  display: flex;
-  gap: 16px;
-  font-size: 14px;
-  opacity: 0.85;
-  flex-wrap: wrap;
-}
-
-.hero-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.hero-actions .el-button {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #fff;
-}
-
-.hero-score {
-  text-align: center;
-  min-width: 100px;
-}
-
-.big-score {
-  font-size: 56px;
-  font-weight: 800;
-  line-height: 1;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.score-desc {
-  font-size: 14px;
-  font-weight: 600;
-  margin-top: 4px;
-}
-
-/* 区域卡片 */
-.section-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-}
-
-.section-title {
-  margin: 0 0 20px;
-  font-size: 17px;
-  font-weight: 600;
-  color: #303133;
-}
-
-/* 倍速控制 */
-.speed-control {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.speed-label {
-  font-size: 13px;
-  color: #909399;
-}
-
-/* 维度评分 */
-.dimension-content {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.radar-chart {
-  width: 300px;
-  height: 260px;
-  flex-shrink: 0;
-}
-
-.dimension-bars {
-  flex: 1;
-  min-width: 240px;
-}
-
-.dim-bar-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.dim-bar-label {
-  font-size: 13px;
-  color: #606266;
-  min-width: 60px;
-  text-align: right;
-}
-
-.dim-bar-item .el-progress {
-  flex: 1;
-}
-
-/* AI 建议 */
-.suggestion-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-}
-
-.suggestion-card {
-  border-radius: 10px;
-  padding: 18px;
-  border: 1px solid #ebeef5;
-}
-
-.suggestion-card.strengths {
-  background: #f0f9eb;
-  border-color: #e1f3d8;
-}
-
-.suggestion-card.weaknesses {
-  background: #fef0f0;
-  border-color: #fde2e2;
-}
-
-.suggestion-card.summary {
-  background: #f0f7ff;
-  border-color: #d9ecff;
-}
-
-.suggestion-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  font-size: 14px;
-  margin-bottom: 10px;
-  color: #303133;
-}
-
-.suggestion-card p {
-  margin: 0;
-  color: #606266;
-  font-size: 13px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-}
-
-/* 转写文本 */
-.transcript-text {
-  max-height: 400px;
-  overflow-y: auto;
-  line-height: 1.8;
-  color: #303133;
-  white-space: pre-wrap;
-  background: #f5f7fa;
-  padding: 20px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-
-/* 题目 */
-.question-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  width: 100%;
-}
-
-.score-list :deep(.el-collapse-item__header) {
-  height: auto;
-  min-height: 48px;
-  padding: 8px 0;
-  line-height: 1.4;
-}
-
-.question-index {
-  font-weight: 600;
-  color: #303133;
-  white-space: nowrap;
-}
-
-.question-score {
-  font-weight: bold;
-  font-size: 16px;
-  white-space: nowrap;
-}
-
-.question-content {
-  padding: 8px 0;
-}
-
-.question-section {
-  margin-bottom: 16px;
-}
-
-.question-section h4 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  color: #303133;
-  font-weight: 600;
-}
-
-.question-section p {
-  margin: 0;
-  color: #606266;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  font-size: 14px;
-}
-
-.question-section.tip {
-  background: #fef9e7;
-  padding: 14px;
-  border-radius: 8px;
-}
-
-.question-section.low-confidence {
-  background: #f5f7fa;
-  padding: 14px;
-  border-radius: 8px;
-}
-
-.question-section.critical-errors {
-  background: #fef0f0;
-  padding: 14px;
-  border-radius: 8px;
-}
-
-.rubric-item {
-  padding: 10px 0;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.rubric-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 5px;
-}
-
-.rubric-heading span:last-child {
-  margin-left: auto;
-  color: #606266;
-}
-
-.question-section .reference-key-points {
-  margin-top: 10px;
-}
-
-.question-section.ref {
-  background: #f0f7ff;
-  padding: 14px;
-  border-radius: 8px;
-}
-
-.question-section.note {
-  background: #f5f7fa;
-  padding: 14px;
-  border-radius: 8px;
-}
-
-.mini-dimensions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.mini-dim {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mini-label {
-  font-size: 12px;
-  color: #909399;
-  min-width: 56px;
-}
-
-.mini-value {
-  font-size: 12px;
-  font-weight: 600;
-  color: #606266;
-  min-width: 24px;
-  text-align: right;
-}
-
-.mini-dim .el-progress {
-  flex: 1;
-}
+<style scoped lang="scss">
+@use "@/assets/styles/report.scss";
 </style>

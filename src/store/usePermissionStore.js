@@ -58,12 +58,6 @@ export const usePermissionStore = defineStore('permission', () => {
             meta: { title: '面试详情', icon: 'View', hidden: true, permissions: ['interview:read'] }
           },
           {
-            path: 'favorites',
-            name: 'Favorites',
-            component: () => import('@/views/favorites/index.vue'),
-            meta: { title: '我的收藏', icon: 'Star', permissions: ['favorite:manage'] }
-          },
-          {
             path: 'my-experiences',
             name: 'MyExperiences',
             component: () => import('@/views/experience/mine.vue'),

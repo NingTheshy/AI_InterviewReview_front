@@ -1,18 +1,15 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
+import { createPaginationState } from '@/utils/pagination'
 import { getExperienceList } from '@/api/experience'
 import UserAvatar from '@/components/UserAvatar.vue'
 
-const router = useRouter()
+const route = useRoute()
 
 const loading = ref(false)
 const list = ref([])
-const pagination = reactive({
-  page: 1,
-  size: 12,
-  total: 0
-})
+const pagination = reactive(createPaginationState())
 
 const searchForm = reactive({
   keyword: '',
@@ -28,6 +25,7 @@ const sortOptions = [
 
 async function fetchList() {
   loading.value = true
+  loadError.value = false
   try {
     const params = {
       page: pagination.page,
@@ -41,7 +39,7 @@ async function fetchList() {
     list.value = res.data.records
     pagination.total = res.data.total
   } catch (error) {
-    // 错误已在拦截器中处理
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -60,8 +58,8 @@ function handleReset() {
   fetchList()
 }
 
-function goDetail(id) {
-  router.push(`/experiences/${id}`)
+function detailLocation(id) {
+  return { path: `/experiences/${id}`, query: { from: route.fullPath } }
 }
 
 function handlePageChange(page) {
@@ -80,261 +78,53 @@ function formatTime(time) {
 onMounted(() => {
   fetchList()
 })
+
+const loadError = ref(false)
+
+function handleSizeChange(size) {
+  pagination.size = size
+  pagination.page = 1
+  fetchList()
+}
 </script>
 
+
 <template>
-  <div class="experience-page">
-    <!-- Hero 区域 -->
-    <div class="hero-section">
-      <h1 class="hero-title">经验广场</h1>
-      <p class="hero-desc">浏览其他用户的面试经验分享，学习面试技巧，提升竞争力</p>
-      <div class="hero-search">
-        <el-input
-          v-model="searchForm.keyword"
-          placeholder="搜索面经标题..."
-          size="large"
-          clearable
-          @keyup.enter="handleSearch"
-          @clear="handleSearch"
-        >
-          <template #prefix>
-            <el-icon><Search /></el-icon>
-          </template>
-        </el-input>
-        <el-select v-model="searchForm.sortBy" size="large" @change="handleSearch" style="width: 140px">
-          <el-option v-for="item in sortOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-      </div>
+  <div class="archive-page experience-page">
+    <header class="editorial-masthead">
+      <div><p class="editorial-kicker">THE INTERVIEW JOURNAL / 经验广场</p><h1>别人的经历，也是你的启发。</h1><p class="masthead-description">读一份面经，了解一种思路，为下一次面试积累经验。</p></div>
+      <span class="editorial-kicker">分享经历 · 共同进步</span>
+    </header>
+    <div class="archive-toolbar">
+      <h2 class="archive-title">公开面经<span class="archive-count">{{ pagination.total }} 篇经验</span></h2>
+      <el-select v-model="searchForm.sortBy" class="archive-sort" aria-label="面经排序" popper-class="editorial-overlay" @change="handleSearch"><el-option v-for="item in sortOptions" :key="item.value" :label="item.label" :value="item.value" /></el-select>
     </div>
-
-    <!-- 筛选栏 -->
-    <div class="filter-bar">
-      <div class="filter-left">
-        <el-input
-          v-model="searchForm.positionTitle"
-          placeholder="职位名称"
-          clearable
-          size="small"
-          @keyup.enter="handleSearch"
-          style="width: 160px"
-        />
-        <el-button type="primary" size="small" @click="handleSearch">筛选</el-button>
-        <el-button size="small" @click="handleReset">重置</el-button>
-      </div>
-      <span class="result-count" v-if="pagination.total > 0">共 {{ pagination.total }} 条经验</span>
+    <form class="archive-search" aria-label="面经筛选" @submit.prevent="handleSearch">
+      <el-input v-model="searchForm.keyword" class="search-keyword" placeholder="搜索面经标题…" aria-label="搜索面经标题" clearable @clear="handleSearch"><template #prefix><el-icon><Search /></el-icon></template></el-input>
+      <el-input v-model="searchForm.positionTitle" class="search-position" placeholder="职位名称" aria-label="职位名称" clearable />
+      <el-button type="primary" native-type="submit">筛选</el-button><el-button native-type="button" @click="handleReset">重置</el-button>
+    </form>
+    <div v-loading="loading" class="archive-list" :aria-busy="loading">
+      <div v-if="loadError" class="archive-empty" role="alert"><h2>面经加载失败</h2><p>请检查网络连接后重试。</p><el-button @click="fetchList">重新加载</el-button></div>
+      <div v-else-if="!loading && !list.length" class="archive-empty"><span class="archive-empty-number">/</span><h2>{{ searchForm.keyword || searchForm.positionTitle ? '没有找到匹配的面经' : '期待第一份经验分享' }}</h2><p>每一段真实经历，都可能成为他人的启发。</p><el-button v-if="searchForm.keyword || searchForm.positionTitle" @click="handleReset">清除筛选</el-button></div>
+      <template v-else>
+        <article v-for="(item, index) in list" :key="item.id" class="archive-row experience-row">
+          <span class="archive-index">{{ String((pagination.page - 1) * pagination.size + index + 1).padStart(2, '0') }}</span>
+          <div class="archive-record">
+            <p class="editorial-kicker">{{ item.positionTitle || '面试经验' }} / {{ item.questionCount || 0 }} 道题目</p>
+            <h2><RouterLink :to="detailLocation(item.id)">{{ item.title || '未命名面经' }}</RouterLink></h2>
+            <div class="experience-author"><UserAvatar :size="23" :avatar="item.authorAvatar" /><span class="experience-author-name">{{ item.authorNickname || '匿名用户' }}</span><span aria-hidden="true">·</span><time>{{ formatTime(item.publishedAt) }} 发布</time></div>
+          </div>
+          <div class="experience-stats">
+            <span><el-icon><View /></el-icon>{{ item.viewCount || 0 }} 浏览</span>
+            <span><el-icon><CollectionTag /></el-icon>{{ item.favoriteCount || 0 }} 收藏</span>
+            <span><el-icon><Star /></el-icon>{{ item.likeCount || 0 }} 点赞</span>
+            <span><el-icon><Document /></el-icon>{{ item.questionCount || 0 }} 题</span>
+          </div>
+          <div class="archive-actions"><RouterLink :to="detailLocation(item.id)" class="archive-open" :aria-label="`阅读面经：${item.title || '未命名面经'}`">阅读面经 <span aria-hidden="true">→</span></RouterLink></div>
+        </article>
+      </template>
     </div>
-
-    <!-- 卡片列表 -->
-    <div class="card-grid" v-loading="loading">
-      <el-empty v-if="!loading && list.length === 0" description="暂无公开经验" />
-      <div
-        v-for="item in list"
-        :key="item.id"
-        class="experience-card"
-        @click="goDetail(item.id)"
-      >
-        <div class="card-top"><el-tag size="small" effect="plain">题目面经</el-tag></div>
-        <h3 class="card-title">{{ item.title || '未命名面试' }}</h3>
-        <div class="card-info">
-          <span v-if="item.positionTitle">{{ item.positionTitle }}</span>
-          <span>发布者：{{ item.authorNickname || '匿名用户' }}</span>
-          <UserAvatar :size="24" :avatar="item.authorAvatar" />
-        </div>
-        <div class="card-footer">
-          <span class="meta">📝 {{ item.questionCount || 0 }} 题</span>
-          <span class="meta">👁️ {{ item.viewCount || 0 }} 浏览</span>
-          <span class="meta">👍 {{ item.likeCount || 0 }}</span>
-          <span class="meta">⭐ {{ item.favoriteCount || 0 }}</span>
-          <span class="meta">{{ formatTime(item.publishedAt) }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 分页 -->
-    <div class="pagination-wrapper" v-if="pagination.total > 0">
-      <el-pagination
-        v-model:current-page="pagination.page"
-        :page-size="pagination.size"
-        :total="pagination.total"
-        layout="prev, pager, next"
-        @current-change="handlePageChange"
-      />
-    </div>
+    <div v-if="pagination.total > 0 && !loadError" class="archive-pagination"><BasePagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" :total="pagination.total" @current-change="handlePageChange" @size-change="handleSizeChange" :disabled="loading" /></div>
   </div>
 </template>
-
-<style scoped>
-.experience-page {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 20px;
-  --accent: #0e758f;
-}
-
-/* Hero 区域 */
-.hero-section {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(118deg, #123e4a 0%, #117883 55%, #45a778 100%);
-  border-radius: 20px;
-  padding: 42px;
-  margin-bottom: 24px;
-  color: #fff;
-  box-shadow: 0 16px 32px rgba(22, 110, 105, 0.18);
-}
-
-.hero-section::after {
-  content: '';
-  position: absolute;
-  width: 270px;
-  height: 270px;
-  right: -72px;
-  top: -132px;
-  border-radius: 50%;
-  border: 1px solid rgba(255,255,255,.18);
-  box-shadow: 0 0 0 40px rgba(255,255,255,.05), 0 0 0 80px rgba(255,255,255,.03);
-}
-
-.hero-section > * { position: relative; z-index: 1; }
-
-.hero-title {
-  font-size: clamp(26px, 3vw, 32px);
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  margin: 0 0 8px;
-}
-
-.hero-desc {
-  font-size: 15px;
-  opacity: 0.85;
-  margin: 0 0 24px;
-}
-
-.hero-search {
-  display: flex;
-  gap: 12px;
-  max-width: 500px;
-}
-
-.hero-search .el-input {
-  flex: 1;
-}
-
-.hero-search .el-input :deep(.el-input__wrapper) {
-  border-radius: 12px;
-  box-shadow: 0 8px 18px rgba(0, 35, 42, 0.2);
-}
-
-/* 筛选栏 */
-.filter-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(21, 59, 69, 0.07);
-  border-radius: 14px;
-  box-shadow: 0 8px 22px rgba(21, 59, 69, 0.05);
-}
-
-.filter-left {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.result-count {
-  font-size: 13px;
-  color: #909399;
-}
-
-/* 卡片网格 */
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 18px;
-  min-height: 200px;
-}
-
-.experience-card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 20px;
-  cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow: 0 6px 18px rgba(21, 59, 69, 0.05);
-  border: 1px solid rgba(21, 59, 69, 0.08);
-}
-
-.experience-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 16px 28px rgba(15, 99, 115, 0.13);
-  border-color: rgba(15, 116, 144, 0.22);
-}
-
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.score-badge {
-  padding: 2px 10px;
-  border-radius: 20px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.card-title {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #183d47;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card-info {
-  color: #909399;
-  font-size: 13px;
-  margin-bottom: 14px;
-}
-
-.card-info span + span::before {
-  content: ' · ';
-}
-
-.card-footer {
-  display: flex;
-  gap: 12px;
-  color: #909399;
-  font-size: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e8f0f1;
-}
-
-/* 分页 */
-.pagination-wrapper {
-  display: flex;
-  justify-content: center;
-  margin-top: auto;
-  padding-top: 24px;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: #f4f7f8;
-}
-
-@media (max-width: 640px) {
-  .hero-section { padding: 28px 22px; border-radius: 16px; }
-  .hero-search, .filter-bar, .filter-left { flex-direction: column; align-items: stretch; }
-  .hero-search :deep(.el-select), .filter-left :deep(.el-input) { width: 100% !important; }
-  .filter-bar { gap: 12px; }
-  .card-grid { grid-template-columns: 1fr; }
-}
-</style>

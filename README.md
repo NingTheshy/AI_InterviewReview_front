@@ -1,129 +1,168 @@
-# AI面试复盘系统
+# AI 面试复盘系统 · 前端
 
-基于 Vue 3 + Vite 构建的 AI 面试复盘系统前端，提供面试记录管理、经验分享、AI 配置管理和数据统计分析等功能。
+基于 Vue 3 和 Vite 的面试复盘前端。用户上传面试录音、选择已解析简历并填写岗位 JD，由后端异步生成转写、逐题评分和改进建议；前端提供报告阅读、笔记、公开面经与管理中心。
+
+当前界面以电脑端为设计目标。用户端采用暖纸色背景、衬线标题和横向文章列表，复盘报告优先展示整体表现及改进建议。移动端尚未作为本轮验收范围。
+
+## 功能与使用流程
+
+### 用户端
+
+1. **账号与个人信息**：用户名或邮箱登录、邮箱验证码注册、修改昵称和密码、上传 JPG/PNG 头像（最大 5 MB）。登录页支持密码显隐、大写锁定提示和提交反馈。
+2. **准备分析材料**：上传 PDF 简历（小于 20 MB），等待解析成功后选择使用；支持解析失败重试和从简历库移除。移除不影响历史面试引用。
+3. **创建面试**：上传 MP3/WAV 录音（最大 2 GB，页面提示最长 2 小时），填写职位、面试类型及岗位 JD；标题、公司、行业、轮次和实际面试时间为可选信息。音频与简历区域等宽等高，简历较多时在区域内滚动。
+4. **管理面试**：搜索、筛选、排序和分页查看记录；按任务状态提供取消处理、失败重试、重新分析、修改标题及删除操作。回收站展示保留期内的记录，可恢复 7 天内删除的面试。
+5. **阅读复盘**：完整长报告配左侧目录，包含整体表现、五维评分、逐题反馈、评分依据、改进建议、参考答案、录音与转写、面试和题目笔记；支持播放速度调整、对话时间定位及说话人角色校正。
+6. **公开面经**：从已完成面试中选择题目，确认敏感内容并预览后发布，可选择展示 AI 标准答案。经验广场及详情支持公开阅读；登录后按权限点赞、收藏、评论和回复。
+7. **我的面经与收藏**：采用横向文章信息流和分隔线；我的面经支持编辑、预览、删除及重新发布，管理下架的内容按规则只读；收藏列表支持阅读和取消收藏。
+
+### 管理中心
+
+- 用户管理：查询用户，修改状态与角色。
+- 面试管理：查询详情，并按权限编辑、取消、重试、删除或恢复。
+- 经验管理：查看公开面经并调整管理状态。
+- 评论管理：查询评论详情及删除评论。
+- AI 配置：管理模型服务配置及默认配置。
+- 系统统计：使用 ECharts 展示统计数据。
+- 审计日志：分页查看后台操作记录。
+
+页面入口和按钮可见性基于 `/auth/profile` 返回的权限码；接口访问由后端继续校验。
+
+## 界面约定
+
+- 上传页使用单页编号章节；“返回列表”位于详情页左上角固定位置。
+- 报告目录支持章节跳转和滚动高亮，跳转避开顶部导航。
+- 用户端与管理端共用中文分页，分页栏固定在窗口底部，并为内容预留空间。
+- 全部 11 处分页默认第 **1 页、每页 10 条**，可选 **10 / 20 / 50 条**；更改条数后回到第 1 页，接口参数为 `page`、`size`。
+- 输入框、文本域和选择器使用中性灰色焦点边线；校验失败保留错误文字，边框不使用红色或重复外框。
+- 回收站抽屉挂载到页面根节点，贴住窗口右侧，遮罩覆盖导航、正文和底部分页。
+- 用户端支持减少动态效果的系统偏好；字体使用本机字体回退，无需请求外部字体服务。
+
+视觉规范与实现说明见 [编辑风格设计文档](docs/editorial-design.md)。
 
 ## 技术栈
 
-- **框架**: Vue 3 (Composition API)
-- **构建工具**: Vite 6
-- **UI 组件库**: Element Plus 2（中文语言包）
-- **状态管理**: Pinia 3
-- **路由**: Vue Router 4
-- **HTTP 请求**: Axios
-- **图表**: ECharts 6
-- **CSS 预处理器**: Sass
-- **进度条**: NProgress
+| 用途 | 技术 |
+| --- | --- |
+| 语言与框架 | JavaScript、Vue 3.5、Composition API、`<script setup>` |
+| 开发与构建 | Vite 8、`@vitejs/plugin-vue` 6 |
+| UI 与图标 | Element Plus 2、`@element-plus/icons-vue`，中文语言包 |
+| 路由与状态 | Vue Router 4、Pinia 3 |
+| 请求与图表 | Axios 1、ECharts 6 |
+| 样式与进度 | Sass、NProgress |
 
-## 功能模块
+依赖声明见 [package.json](package.json)，安装版本以 [package-lock.json](package-lock.json) 为准。
 
-### 用户端
-- **登录 / 注册** — 用户认证，支持注册后登录
-- **面试记录** — 查看、上传面试复盘记录（支持文件上传）
-- **经验广场** — 浏览和分享面试经验，支持公开访问
-- **收藏管理** — 收藏感兴趣的面试经验
-- **个人中心** — 修改昵称、本地选择并上传 JPG/PNG 头像（最大 5 MB）；未上传时显示内置默认头像
-- **分享页面** — 通过 Token 链接分享面试复盘内容
+## 本地运行
 
-### 管理端
-- **面试管理** — 管理所有面试记录
-- **用户管理** — 管理系统用户
-- **经验管理** — 审核和管理面试经验
-- **评论管理** — 管理用户评论
-- **AI 配置** — 配置 AI 相关参数
-- **数据统计** — 可视化数据统计分析（ECharts）
-
-## 项目结构
-
-```
-src/
-├── api/                # API 接口层
-│   ├── admin.js        # 管理端接口
-│   ├── aiConfig.js     # AI 配置接口
-│   ├── auth.js         # 认证接口
-│   ├── experience.js   # 面试经验接口
-│   ├── favorite.js     # 收藏接口
-│   ├── interview.js    # 面试记录接口
-│   ├── request.js      # Axios 实例封装
-│   └── share.js        # 分享接口
-├── assets/styles/      # 全局样式
-├── components/         # 公共组件
-├── directive/          # 自定义指令（权限控制）
-├── layout/             # 布局组件
-├── router/             # 路由配置
-│   ├── index.js        # 路由定义
-│   └── guards.js       # 路由守卫
-├── store/              # Pinia 状态管理
-│   ├── index.js
-│   ├── useAppStore.js
-│   ├── usePermissionStore.js
-│   └── useUserStore.js
-├── views/              # 页面视图
-│   ├── admin/          # 管理端页面
-│   │   ├── aiConfig.vue
-│   │   ├── comments.vue
-│   │   ├── experiences.vue
-│   │   ├── interviews.vue
-│   │   ├── stats.vue
-│   │   └── users.vue
-│   ├── error/          # 错误页面
-│   │   └── 404.vue
-│   ├── experience/     # 经验广场
-│   ├── favorites/      # 收藏
-│   ├── interview/      # 面试记录
-│   ├── login/          # 登录
-│   ├── profile/        # 个人中心
-│   ├── register/       # 注册
-│   └── share/          # 分享页
-├── App.vue             # 根组件
-└── main.js             # 入口文件
-```
-
-## 快速开始
-
-### 环境要求
-
-- Node.js >= 18
-- 后端服务运行在 `http://localhost:8080`
-
-### 安装依赖
+使用 Node.js **20.19+（20.x）或 22.12+**。本次验证环境为 Node.js 24.14.0。后端需运行在 `http://localhost:8080`，并完成数据库、认证、简历解析和 AI 服务等配置。
 
 ```bash
-npm install
-```
-
-### 启动开发服务器
-
-```bash
+npm ci
 npm run dev
 ```
 
-开发服务器默认运行在 `http://localhost:5173`，API 请求会自动代理到 `http://localhost:8080`。
-上传头像和图片读取同样使用该代理；后端返回的 `/avatars/{filename}` 相对地址由前端补上 API 前缀。
+访问 `http://localhost:5173`。开发环境的 `.env.development` 已设置：
 
-### 构建生产版本
+```dotenv
+VITE_APP_BASE_API=/api
+```
+
+请求示例：浏览器访问 `/api/interviews?page=1&size=10`，Vite 会代理到 `http://localhost:8080/interviews?page=1&size=10`。`vite.config.js` 只代理 `/api` 前缀，并在转发时移除该前缀；认证、简历、面经、头像、录音及管理端请求均遵循此规则。
+
+后端地址可在 [vite.config.js](vite.config.js) 的 `server.proxy['/api'].target` 中修改。只启动前端可以查看登录、注册等界面，真实数据及异步解析、评分需要后端服务。
+
+## 构建与部署
 
 ```bash
 npm run build
-```
-
-### 预览生产构建
-
-```bash
 npm run preview
 ```
 
-## 代理配置
+构建产物位于 `dist/`。`preview` 仅供本地检查产物；实际部署的 API 转发需要由生产服务器配置。
 
-开发环境下，以下 API 路径会代理到后端 `http://localhost:8080`：
+请求封装从 `VITE_APP_BASE_API` 读取接口前缀，环境变量在构建时写入产物。仓库内 `.env.production` 的接口前缀为空，表示直接请求当前域名的后端路径；部署时应按实际网关配置设置。推荐通过被 Git 忽略的 `.env.production.local` 覆盖为统一 `/api` 前缀，再执行构建：
 
-- `/auth` — 认证相关
-- `/interviews` — 面试记录
-- `/favorites` — 收藏
-- `/shares` / `/share` — 分享
-- `/experiences` — 面试经验
-- `/comments` — 评论
-- `/ai-configs` — AI 配置
-- `/admin` — 管理端
-- `/files` — 文件上传
+```dotenv
+VITE_APP_BASE_API=/api
+```
 
-可在 `vite.config.js` 中修改代理配置。
+生产服务器需要同时处理前端 History 路由回退和 API 转发。以下为部署在域名根路径的 Nginx 示例（替换静态目录及后端地址）：
+
+```nginx
+server {
+    listen 80;
+    server_name example.com;
+    root /path/to/AI_InterviewReview_front/dist;
+    index index.html;
+    client_max_body_size 2100m;
+
+    location ^~ /api/ {
+        proxy_pass http://127.0.0.1:8080/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+`proxy_pass` 尾部的 `/` 会移除 `/api/` 前缀；头像和音频文件同样通过该前缀访问。若使用独立 API 域名，则将 `VITE_APP_BASE_API` 设置为实际地址，并在后端配置对应的跨域访问。
+
+## 页面入口
+
+| 路径 | 页面 | 访问条件 |
+| --- | --- | --- |
+| `/login`、`/register` | 登录、注册 | 公开 |
+| `/experiences`、`/experiences/:id` | 经验广场、面经详情 | 公开；互动需登录及相应权限 |
+| `/` | 跳转到 `/interviews` | 登录 |
+| `/interviews` | 我的面试 | `interview:read` |
+| `/interview/upload` | 上传面试 | `interview:create` |
+| `/interview/:id` | 复盘报告 | `interview:read` |
+| `/my-experiences` | 我的面经 | `experience:publish` |
+| `/experience-favorites` | 收藏的面经 | `experience:interact` |
+| `/profile` | 个人信息 | 登录 |
+| `/management/users` | 用户管理 | `user:read` |
+| `/management/interviews` | 面试管理 | `interview:read_all` |
+| `/management/experiences` | 经验管理 | `experience:read_all` |
+| `/management/comments` | 评论管理 | `comment:read_all` |
+| `/management/ai-config` | AI 配置 | `ai_config:read` |
+| `/management/stats` | 系统统计 | `system:stats:read` |
+| `/management/audit-logs` | 审计日志 | `audit:read` |
+
+动态路由定义位于 [usePermissionStore.js](src/store/usePermissionStore.js)，公开路由位于 [router/index.js](src/router/index.js)。
+
+## 代码结构
+
+```text
+src/
+├── api/                    # auth、interview、resume、publication、experience、admin、aiConfig
+├── assets/styles/          # 全局基础样式、编辑风格、报告、上传、登录与焦点规范
+├── components/             # 报告目录、返回列表、中文分页、文章条目、评论等
+├── directive/              # v-permission 权限指令
+├── layout/                 # UserLayout 和管理中心布局
+├── router/                 # 静态路由与导航守卫
+├── store/                  # 用户、权限与界面状态
+├── utils/                  # Axios 请求封装、认证、头像及统一分页配置
+├── views/
+│   ├── admin/              # 管理中心
+│   ├── experience/         # 经验广场、详情、我的面经、收藏的面经
+│   ├── interview/          # 面试列表、上传、复盘报告
+│   ├── login/、register/   # 登录与注册
+│   └── profile/、error/    # 个人信息与错误页面
+├── App.vue
+└── main.js
+docs/editorial-design.md    # 本轮界面规范及验证说明
+md/                        # 业务需求、开发与数据库等设计资料
+```
+
+HTTP 请求实例位于 `src/utils/request.js`，`src/api/request.js` 为兼容入口。统一响应为 `{ code, message, data }`，成功码为 `200`；分页页面读取 `data.records` 和 `data.total`。分页默认值与选项集中在 `src/utils/pagination.js`。
+
+## 验证说明
+
+仓库提供 `dev`、`build`、`preview` 三个 npm 命令，目前未内置 `npm test`。本轮已执行生产构建和浏览器检查，覆盖桌面布局、登录、上传、报告、面经互动、表单焦点、回收站及统一分页。浏览器检查使用模拟接口，不代表真实后端或 AI 服务的联调结果；详细记录见 [设计文档](docs/editorial-design.md)。
+
+构建仍有部分资源超过 500 kB 的体积提示，当前不影响生成产物。

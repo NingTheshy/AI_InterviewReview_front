@@ -1,0 +1,60 @@
+/* Shared focus policy for all pages and teleported forms. */
+:root {
+  --app-focus-border: #a4a79b;
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-focus-border);
+  outline-offset: 3px;
+}
+
+.el-input,
+.el-textarea,
+.el-select,
+.el-date-editor,
+.el-input-number {
+  --el-input-focus-border-color: var(--app-focus-border);
+  --el-select-input-focus-border-color: var(--app-focus-border);
+}
+
+/* The wrapper supplies the focus border; its inner input must not draw a second box. */
+.el-input__inner:focus,
+.el-input__inner:focus-visible,
+.el-textarea__inner:focus,
+.el-textarea__inner:focus-visible,
+.el-select__input:focus,
+.el-select__input:focus-visible,
+.el-range-input:focus,
+.el-range-input:focus-visible {
+  outline: none;
+}
+
+.el-input .el-input__wrapper.is-focus,
+.el-select .el-select__wrapper.is-focused,
+.el-textarea .el-textarea__inner:focus,
+.el-date-editor.el-range-editor.is-active {
+  box-shadow: 0 0 0 1px var(--app-focus-border) inset;
+}
+
+/* Validation remains in the error text; field borders also follow the neutral policy. */
+.el-form-item.is-error {
+  .el-input,
+  .el-textarea,
+  .el-select,
+  .el-date-editor,
+  .el-input-number {
+    --el-input-border-color: var(--el-border-color);
+    --el-input-focus-border-color: var(--app-focus-border);
+    --el-select-input-focus-border-color: var(--app-focus-border);
+  }
+
+  :is(.el-input__wrapper, .el-textarea__inner, .el-select__wrapper, .el-range-editor) {
+    border-color: var(--el-border-color) !important;
+    box-shadow: 0 0 0 1px var(--el-border-color) inset !important;
+  }
+
+  :is(.el-input__wrapper.is-focus, .el-textarea__inner:focus, .el-select__wrapper.is-focused, .el-range-editor.is-active) {
+    border-color: var(--app-focus-border) !important;
+    box-shadow: 0 0 0 1px var(--app-focus-border) inset !important;
+  }
+}

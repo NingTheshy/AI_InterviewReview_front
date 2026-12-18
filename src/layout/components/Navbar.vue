@@ -61,11 +61,15 @@ function toggleFullscreen() {
     </div>
 
     <div class="navbar-right">
-      <el-tooltip content="返回前台" placement="bottom">
-        <el-icon class="navbar-action" @click="router.push('/')"><HomeFilled /></el-icon>
+      <el-tooltip content="返回前台首页" placement="bottom">
+        <button type="button" class="navbar-action" aria-label="返回前台首页" @click="router.push('/')">
+          <el-icon :size="18"><HomeFilled /></el-icon>
+        </button>
       </el-tooltip>
       <el-tooltip content="全屏" placement="bottom">
-        <el-icon class="navbar-action" @click="toggleFullscreen"><FullScreen /></el-icon>
+        <button type="button" class="navbar-action" aria-label="全屏" @click="toggleFullscreen">
+          <el-icon :size="18"><FullScreen /></el-icon>
+        </button>
       </el-tooltip>
       <el-dropdown @command="handleCommand">
         <div class="user-info">
@@ -116,16 +120,29 @@ function toggleFullscreen() {
 }
 
 .navbar-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
   font-size: 18px;
   color: #42616a;
   cursor: pointer;
-  padding: 8px;
+  padding: 0;
   border-radius: 8px;
 }
 
 .navbar-action:hover {
   color: #0f7490;
   background: #eaf6f6;
+}
+
+.navbar-action:focus-visible {
+  outline: 2px solid #9bbdc4;
+  outline-offset: 2px;
 }
 
 .user-info {

@@ -7,6 +7,7 @@ import 'element-plus/dist/index.css'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import permission from './directive/permission'
+import BasePagination from './components/BasePagination.vue'
 import './assets/styles/index.scss'
 
 const app = createApp(App)
@@ -20,5 +21,6 @@ app.use(router)
 app.use(pinia)
 app.use(ElementPlus, { locale: zhCn })
 app.directive('permission', permission)
+app.component('BasePagination', BasePagination)
 
 app.mount('#app')

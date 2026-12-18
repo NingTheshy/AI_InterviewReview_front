@@ -18,7 +18,6 @@
 | 面试记录 | 面试元信息、公司/职位信息、转写文本、评分结果 | 十万级 |
 | 面试问题 | 每个问题的回答和评分 | 百万级 |
 | 用户笔记 | 面试笔记、问题笔记 | 十万级 |
-| 问题收藏 | 用户收藏的面试问题 | 万级 |
 | 面试分享 | 面试分享链接记录 | 万级 |
 | 面经评论 | 面经下的用户评论 | 十万级 |
 | AI 配置 | 模型提供商、API 密钥等 | 十级 |
@@ -40,10 +39,6 @@
   ┌─────────────┐     ┌─────────────────┐
   │interview_note│◀───│ interview 表     │  (面试笔记，1:1)
   └─────────────┘     └─────────────────┘
-
-  ┌─────────────────────┐
-  │interview_favorite    │  (问题收藏，多对多)
-  └─────────────────────┘
 
   ┌─────────────────────┐
   │interview_share       │  (分享链接，1:N)
@@ -84,20 +79,18 @@
 │  (User)  │       │ (Interview)  │       │(InterviewQuestion)│
 └──────────┘       └──────────────┘       └──────────────────┘
                           │
-              ┌───────────┼───────────┐
-              │           │           │
-              ▼           ▼           ▼
-       ┌──────────┐ ┌──────────┐ ┌──────────┐
-       │面试笔记  │ │问题收藏  │ │面试分享  │
-       │(Note)    │ │(Favorite)│ │(Share)   │
-       └──────────┘ └──────────┘ └──────────┘
-                                  │
-                                  │ 1:N
-                                  ▼
-                           ┌──────────────┐
-                           │  面经评论     │
-                           │ (Comment)    │
-                           └──────────────┘
+                    ┌───────┴───────┐
+                    ▼               ▼
+              ┌──────────┐    ┌──────────┐
+              │面试笔记  │    │面试分享  │
+              │(Note)    │    │(Share)   │
+              └──────────┘    └────┬─────┘
+                                    │ 1:N
+                                    ▼
+                              ┌──────────────┐
+                              │  面经评论     │
+                              │ (Comment)    │
+                              └──────────────┘
 
                    ┌──────────────┐
                    │  AI 模型配置  │
@@ -153,12 +146,6 @@
 - 类型属性：note_type (INTERVIEW-面试笔记 / QUESTION-问题笔记)
 - 关联属性：question_id (问题笔记时关联问题ID，面试笔记时为NULL)
 - 时间属性：created_at, updated_at
-
-**问题收藏 (InterviewFavorite)**
-- 标识属性：id
-- 关联属性：user_id, interview_id, question_id
-- 描述属性：remark (收藏备注)
-- 时间属性：created_at
 
 **面试分享 (InterviewShare)**
 - 标识属性：id
@@ -409,9 +396,6 @@ InterviewComment (id, share_id, user_id, content, deleted, created_at)
 | interview_note | PRIMARY | id | 主键 | 自增主键 |
 | interview_note | uk_interview_user | interview_id, user_id, note_type | 唯一索引 | 每场面试每种类型只能有一条笔记 |
 | interview_note | idx_user_id | user_id | 普通索引 | 按用户查询笔记 |
-| interview_favorite | PRIMARY | id | 主键 | 自增主键 |
-| interview_favorite | uk_user_question | user_id, question_id | 唯一索引 | 同一用户不能重复收藏同一问题 |
-| interview_favorite | idx_user_id | user_id | 普通索引 | 按用户查询收藏 |
 | interview_share | PRIMARY | id | 主键 | 自增主键 |
 | interview_share | uk_share_token | share_token | 唯一索引 | 分享令牌唯一 |
 | interview_share | idx_interview_id | interview_id | 普通索引 | 按面试记录查询分享 |
@@ -449,7 +433,6 @@ MVP 阶段不分区，数据量增长后可按以下策略分区：
 | interview | ~5KB（不含文本） | 100 万 | ~5GB |
 | interview_question | ~2KB | 500 万 | ~10GB |
 | interview_note | ~2KB | 50 万 | ~1GB |
-| interview_favorite | ~500B | 10 万 | ~50MB |
 | interview_share | ~600B | 5 万 | ~30MB |
 | ai_config | ~1KB | 100 | ~100KB |
 | role | ~200B | 10 | ~2KB |
@@ -597,23 +580,6 @@ CREATE TABLE `interview_note` (
     UNIQUE INDEX `uk_interview_user` (`interview_id`, `user_id`, `note_type`),
     INDEX `idx_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='面试笔记表';
-```
-
-#### 5.1.6 interview_favorite 表
-
-```sql
-CREATE TABLE `interview_favorite` (
-    `id` BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '收藏ID',
-    `user_id` BIGINT NOT NULL COMMENT '用户ID',
-    `interview_id` BIGINT NOT NULL COMMENT '面试记录ID',
-    `question_id` BIGINT NOT NULL COMMENT '问题ID',
-    `remark` VARCHAR(500) COMMENT '收藏备注',
-    `deleted` TINYINT DEFAULT 0 COMMENT '逻辑删除: 0-未删除 1-已删除',
-    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    UNIQUE INDEX `uk_user_question` (`user_id`, `question_id`),
-    INDEX `idx_user_id` (`user_id`),
-    INDEX `idx_interview_id` (`interview_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='问题收藏表';
 ```
 
 #### 5.1.7 interview_share 表
@@ -887,13 +853,6 @@ mybatis-plus:
 | interview_note | deleted | TINYINT | 否 | 0 | 逻辑删除 |
 | interview_note | created_at | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
 | interview_note | updated_at | DATETIME | 否 | CURRENT_TIMESTAMP | 更新时间 |
-| interview_favorite | id | BIGINT | 是 | 自增 | 主键 |
-| interview_favorite | user_id | BIGINT | 是 | - | 用户ID |
-| interview_favorite | interview_id | BIGINT | 是 | - | 面试记录ID |
-| interview_favorite | question_id | BIGINT | 是 | - | 问题ID |
-| interview_favorite | remark | VARCHAR(500) | 否 | NULL | 收藏备注 |
-| interview_favorite | deleted | TINYINT | 否 | 0 | 逻辑删除 |
-| interview_favorite | created_at | DATETIME | 否 | CURRENT_TIMESTAMP | 创建时间 |
 | interview_share | id | BIGINT | 是 | 自增 | 主键 |
 | interview_share | interview_id | BIGINT | 是 | - | 面试记录ID |
 | interview_share | user_id | BIGINT | 是 | - | 用户ID |
@@ -1135,21 +1094,6 @@ CREATE TABLE IF NOT EXISTS `interview_note` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='面试笔记表';
 
 -- -----------------------------------------------------------
--- 6. 问题收藏表
--- -----------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `interview_favorite` (
-    `id`            BIGINT          PRIMARY KEY AUTO_INCREMENT  COMMENT '收藏ID',
-    `user_id`       BIGINT          NOT NULL                    COMMENT '用户ID',
-    `interview_id`  BIGINT          NOT NULL                    COMMENT '面试记录ID',
-    `question_id`   BIGINT          NOT NULL                    COMMENT '问题ID',
-    `remark`        VARCHAR(500)    DEFAULT NULL                COMMENT '收藏备注',
-    `deleted`       TINYINT         DEFAULT 0                   COMMENT '逻辑删除: 0-未删除 1-已删除',
-    `created_at`    DATETIME        DEFAULT CURRENT_TIMESTAMP   COMMENT '创建时间',
-    UNIQUE INDEX `uk_user_question` (`user_id`, `question_id`),
-    INDEX `idx_user_id` (`user_id`),
-    INDEX `idx_interview_id` (`interview_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='问题收藏表';
-
 -- -----------------------------------------------------------
 -- 7. 面试分享表
 -- -----------------------------------------------------------

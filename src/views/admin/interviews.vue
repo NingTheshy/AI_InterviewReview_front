@@ -1,4 +1,5 @@
 <script setup>
+import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getAdminInterviewList, cancelAdminInterview, retryAdminInterview, editAdminInterview, deleteAdminInterview, restoreAdminInterview } from '@/api/admin'
@@ -6,7 +7,7 @@ import AdminInterviewDetail from './AdminInterviewDetail.vue'
 
 const loading = ref(false)
 const tableData = ref([])
-const pagination = reactive({ page: 1, size: 10, total: 0 })
+const pagination = reactive(createPaginationState())
 const filters = reactive({ title: '', userKeyword: '', company: '', position: '', status: '', deleted: '', dates: [] })
 const detailVisible = ref(false)
 const selectedInterviewId = ref(null)
@@ -216,14 +217,13 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
       </el-table>
 
       <div class="pagination-wrapper">
-        <el-pagination
+        <BasePagination
           v-model:current-page="pagination.page"
           v-model:page-size="pagination.size"
           :total="pagination.total"
-          :page-sizes="[10, 20, 50]"
-          layout="total, sizes, prev, pager, next"
           @current-change="handlePageChange"
           @size-change="handleSizeChange"
+          :disabled="loading"
         />
       </div>
     </el-card>

@@ -9,7 +9,7 @@ export function uploadResume(file) {
   })
 }
 
-// 获取当前用户未隐藏的简历版本
+// 获取当前用户简历库中的可见版本
 export function getResumeList() {
   return request.get('/resumes')
 }
@@ -24,7 +24,7 @@ export function retryResume(id) {
   return request.post(`/resumes/${id}/retry`)
 }
 
-// 从简历库隐藏简历
+// 从简历库移除简历（逻辑删除，历史面试引用仍保留）
 export function deleteResume(id) {
   return request.delete(`/resumes/${id}`)
 }

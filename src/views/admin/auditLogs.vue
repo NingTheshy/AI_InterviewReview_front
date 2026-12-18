@@ -1,10 +1,11 @@
 <script setup>
+import { createPaginationState } from '@/utils/pagination'
 import { onMounted, reactive, ref } from 'vue'
 import { getAuditLogList } from '@/api/admin'
 
 const loading = ref(false)
 const tableData = ref([])
-const pagination = reactive({ page: 1, size: 10, total: 0 })
+const pagination = reactive(createPaginationState())
 
 async function fetchList() {
   loading.value = true
@@ -103,15 +104,13 @@ onMounted(fetchList)
         <template #empty><el-empty description="暂无审计记录" /></template>
       </el-table>
 
-      <el-pagination
+      <BasePagination
         v-model:current-page="pagination.page"
         v-model:page-size="pagination.size"
         :total="pagination.total"
-        :page-sizes="[10, 20, 50]"
-        layout="total, sizes, prev, pager, next"
-        class="pagination"
         @current-change="fetchList"
         @size-change="() => { pagination.page = 1; fetchList() }"
+        :disabled="loading"
       />
     </el-card>
   </div>
@@ -123,7 +122,6 @@ onMounted(fetchList)
 .pagination-card :deep(.el-card__body) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .card-header { display: flex; align-items: center; justify-content: space-between; }
 .card-header p { margin: 5px 0 0; color: #909399; font-size: 13px; }
-.pagination { justify-content: flex-end; margin-top: auto; padding-top: 20px; position: sticky; bottom: 0; z-index: 5; background: #fff; }
 .audit-table :deep(.el-table__cell) { padding: 13px 0; }
 .primary-text { color: #263b49; font-size: 13px; font-weight: 600; }
 .secondary-text { margin-top: 5px; color: #8b9ba7; font-size: 11px; }

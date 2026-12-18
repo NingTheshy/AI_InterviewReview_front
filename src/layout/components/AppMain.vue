@@ -27,6 +27,12 @@ const key = computed(() => route.path)
   min-height: 0;
 }
 
+.app-main:has(.pagination-anchor) { padding-bottom: 112px; }
+
+@media (max-width: 1000px) {
+  .app-main:has(.pagination-anchor) { padding-bottom: 164px; }
+}
+
 @media (max-width: 768px) {
   .app-main { padding: 14px; }
 }

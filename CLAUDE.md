@@ -78,13 +78,6 @@ vite.config.js
 | GET | `/interviews/{id}/questions/{qid}/note` | 获取题目笔记 | 需要 |
 | PUT | `/interviews/{id}/questions/{qid}/note` | 保存题目笔记 | 需要 |
 
-### Favorite 模块 `/favorites`
-| 方法 | 路径 | 说明 | 鉴权 |
-|------|------|------|------|
-| POST | `/favorites` | 收藏题目 | 需要 |
-| DELETE | `/favorites/{id}` | 取消收藏 | 需要 |
-| GET | `/favorites` | 收藏列表 | 需要 |
-
 ### Share 模块
 | 方法 | 路径 | 说明 | 鉴权 |
 |------|------|------|------|
@@ -139,12 +132,11 @@ vite.config.js
 3. **首页（面试列表）** `/` — 搜索、筛选、分页、排序
 4. **上传面试** `/interview/upload` — 音频+简历+JD 表单
 5. **面试复盘详情** `/interview/:id` — 音频播放器、转写文本、题目评分、雷达图、AI 建议
-6. **我的收藏** `/favorites` — 收藏题目列表
-7. **分享页** `/share/:token` — 只读，隐藏音频和笔记
-8. **经验广场** `/experiences` — 公开经验列表
-9. **经验详情** `/experiences/:token` — 题目+评分+评论
-10. **AI 配置** `/admin/ai-config` — 管理员
-11. **管理后台** `/admin` — 用户管理、面试管理、经验管理、评论管理、统计
+6. **分享页** `/share/:token` — 只读，隐藏音频和笔记
+7. **经验广场** `/experiences` — 公开经验列表
+8. **经验详情** `/experiences/:token` — 题目+评分+评论
+9. **AI 配置** `/admin/ai-config` — 管理员
+10. **管理后台** `/admin` — 用户管理、面试管理、经验管理、评论管理、统计
 
 ## 统一响应格式
 
@@ -170,7 +162,6 @@ vite.config.js
 - `src/api/request.js` — Axios 实例、拦截器、token 注入、错误处理
 - `src/api/auth.js` — 认证模块
 - `src/api/interview.js` — 面试模块
-- `src/api/favorite.js` — 收藏模块
 - `src/api/share.js` — 分享模块
 - `src/api/experience.js` — 经验广场
 - `src/api/comment.js` — 评论模块
@@ -192,7 +183,7 @@ vite.config.js
 ## Vite 代理配置
 
 所有 API 路径代理到 `http://localhost:8080`：
-`/auth`, `/interviews`, `/favorites`, `/shares`, `/share`, `/experiences`, `/comments`, `/ai-configs`, `/admin`, `/files`
+`/auth`, `/interviews`, `/shares`, `/share`, `/experiences`, `/comments`, `/ai-configs`, `/admin`, `/files`
 
 ## 权限模型
 
