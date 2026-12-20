@@ -1,4 +1,5 @@
 <script setup>
+import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -56,7 +57,7 @@ async function handleToggleStatus(row) {
     await ElMessageBox.confirm(`确定要${action}用户「${row.username}」吗？`, '确认', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning', customClass: 'admin-overlay'
     })
     await updateUserStatus(row.id, { status: newStatus })
     ElMessage.success(`已${action}`)
@@ -71,12 +72,12 @@ async function handleToggleStatus(row) {
 async function handleChangeRole(row) {
   const hasAdminRole = (row.roles || []).includes('admin')
   const nextRoles = hasAdminRole ? ['user'] : ['user', 'admin']
-  const roleLabel = hasAdminRole ? '普通用户' : '管理员（同时保留 USER）'
+  const roleLabel = hasAdminRole ? '普通用户' : '管理员（同时保留普通用户角色）'
   try {
     await ElMessageBox.confirm(`确定将「${row.username}」的角色修改为${roleLabel}吗？`, '确认', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning', customClass: 'admin-overlay'
     })
     await updateUserRole(row.id, { roles: nextRoles })
     ElMessage.success('角色修改成功')
@@ -106,17 +107,15 @@ onMounted(() => {
 
 <template>
   <div class="admin-users">
+    <AdminPageHeader title="用户管理" eyebrow="账号与权限" description="管理账号状态与角色，让每一份访问权限清晰可查。" :count="pagination.total" />
     <el-card class="pagination-card">
-      <template #header>
-        <span>用户管理</span>
-      </template>
 
       <el-form inline class="search-form">
         <el-form-item>
           <el-input v-model="searchKeyword" placeholder="搜索用户名/邮箱/昵称" clearable @keyup.enter="handleSearch" />
         </el-form-item>
         <el-form-item>
-          <el-select v-model="searchStatus" placeholder="状态筛选" clearable @change="handleSearch" style="width: 120px;">
+          <el-select popper-class="admin-overlay" v-model="searchStatus" placeholder="状态筛选" clearable @change="handleSearch" style="width: 120px;">
             <el-option label="全部" value="" />
             <el-option label="正常" :value="1" />
             <el-option label="禁用" :value="0" />

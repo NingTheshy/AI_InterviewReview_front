@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
         <div class="report-body">
           <header class="report-header">
             <div class="hero-info">
-              <p class="editorial-kicker">INTERVIEW REVIEW / 复盘报告</p>
+              <p class="editorial-kicker">复盘报告</p>
               <h1 class="editorial-heading">{{ interview.title || '面试详情' }}</h1>
               <div class="hero-meta"><span v-if="interview.companyName">{{ interview.companyName }}</span><span v-if="interview.positionTitle">{{ interview.positionTitle }}</span><span v-if="interview.industry">{{ interview.industry }}</span><span>{{ formatDuration(interview.audioDuration) }}</span><time>{{ formatTime(interview.createdAt) }}</time></div>
               <el-tag v-if="interview.interviewType" size="small" effect="plain">{{ interviewTypeMap[interview.interviewType] || interview.interviewType }}</el-tag>

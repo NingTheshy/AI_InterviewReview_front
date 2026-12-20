@@ -1,4 +1,5 @@
 <script setup>
+import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -97,7 +98,7 @@ async function runAction(row, action) {
   if (action !== 'retry') {
     try {
       await ElMessageBox.confirm(`确定要${labels[action]}面试“${row.title || row.id}”吗？`,
-        `确认${labels[action]}`, { type: 'warning' })
+        `确认${labels[action]}`, { type: 'warning', customClass: 'admin-overlay' })
     } catch { return }
   }
   actionLoading.value = row.id
@@ -140,27 +141,24 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
 
 <template>
   <div class="admin-interviews">
+    <AdminPageHeader title="面试管理" eyebrow="面试档案" description="查看处理进度与完整复盘，管理每一场面试的记录。" :count="pagination.total" />
     <el-card class="management-card">
-      <template #header>
-        <span>面试管理</span>
-      </template>
 
       <div class="filter-bar">
         <el-input v-model="filters.title" placeholder="面试标题" clearable @keyup.enter="handleSearch" />
         <el-input v-model="filters.userKeyword" placeholder="用户" clearable @keyup.enter="handleSearch" />
         <el-input v-model="filters.company" placeholder="公司" clearable @keyup.enter="handleSearch" />
         <el-input v-model="filters.position" placeholder="岗位" clearable @keyup.enter="handleSearch" />
-        <el-select v-model="filters.status" placeholder="处理状态" clearable @change="handleSearch">
+        <el-select popper-class="admin-overlay" v-model="filters.status" placeholder="处理状态" clearable @change="handleSearch">
           <el-option v-for="(value, code) in statusMap" :key="code" :label="value.label" :value="Number(code)" />
         </el-select>
-        <el-select v-model="filters.deleted" placeholder="记录状态" clearable @change="handleSearch">
+        <el-select popper-class="admin-overlay" v-model="filters.deleted" placeholder="记录状态" clearable @change="handleSearch">
           <el-option label="正常" :value="0" /><el-option label="回收站" :value="1" />
         </el-select>
-        <el-date-picker v-model="filters.dates" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss"
+        <el-date-picker popper-class="admin-overlay" v-model="filters.dates" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss"
           format="MM-DD HH:mm" range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间"
           @change="handleSearch" />
-        <el-button type="primary" @click="handleSearch">查询</el-button>
-        <el-button @click="handleReset">重置</el-button>
+        <div class="admin-filter-actions"><el-button type="primary" @click="handleSearch">查询</el-button><el-button @click="handleReset">重置</el-button></div>
       </div>
 
       <el-table :data="tableData" v-loading="loading" stripe table-layout="fixed" class="management-table">
@@ -196,7 +194,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
               <el-button v-if="row.deleted" v-permission="'interview:manage_all'" link type="success"
                 :disabled="row.purgeAfter && new Date(row.purgeAfter) <= new Date()" :loading="actionLoading === row.id"
                 @click="runAction(row, 'restore')">恢复</el-button>
-              <el-dropdown v-else v-permission="'interview:manage_all'" trigger="click" @command="command => command === 'edit' ? openEdit(row) : runAction(row, command)">
+              <el-dropdown popper-class="admin-overlay" v-else v-permission="'interview:manage_all'" trigger="click" @command="command => command === 'edit' ? openEdit(row) : runAction(row, command)">
                 <el-button link type="primary">更多</el-button>
                 <template #dropdown><el-dropdown-menu>
                   <el-dropdown-item command="edit">编辑基础信息</el-dropdown-item>
@@ -228,7 +226,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
       </div>
     </el-card>
     <AdminInterviewDetail v-model="detailVisible" :interview-id="selectedInterviewId" />
-    <el-dialog v-model="editVisible" title="编辑面试基础信息" width="480px">
+    <el-dialog class="admin-overlay" v-model="editVisible" title="编辑面试基础信息" width="480px">
       <el-form label-width="90px">
         <el-form-item label="标题"><el-input v-model="editForm.title" maxlength="200" show-word-limit /></el-form-item>
         <el-form-item label="公司"><el-input v-model="editForm.companyName" maxlength="100" /></el-form-item>

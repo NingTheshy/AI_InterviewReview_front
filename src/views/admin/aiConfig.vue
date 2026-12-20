@@ -1,4 +1,5 @@
 <script setup>
+import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -119,7 +120,7 @@ async function handleDelete(row) {
     await ElMessageBox.confirm(`确定要删除配置「${row.configName}」吗？`, '确认删除', {
       confirmButtonText: '删除',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning', customClass: 'admin-overlay'
     })
     await deleteAiConfig(row.id)
     ElMessage.success('删除成功')
@@ -209,14 +210,9 @@ onMounted(() => {
 
 <template>
   <div class="admin-ai-config">
-    <div class="page-heading">
-      <div>
-        <div class="page-eyebrow">MODEL MANAGEMENT</div>
-        <h1>AI 配置</h1>
-        <p>管理语音识别与文本分析模型，测试连接后再设置默认配置。</p>
-      </div>
+    <AdminPageHeader title="AI 配置" eyebrow="模型服务" description="管理语音识别与文本分析模型，测试连接后再设置默认配置。">
       <el-button v-permission="'ai_config:manage'" type="primary" icon="Plus" @click="handleAdd">新增配置</el-button>
-    </div>
+    </AdminPageHeader>
 
     <el-card class="config-card" shadow="never">
       <template #header>
@@ -272,7 +268,7 @@ onMounted(() => {
         </el-table-column>
         <el-table-column label="创建时间" width="166">
           <template #default="{ row }">
-            {{ row.createdAt ? new Date(row.createdAt).toLocaleString() : '--' }}
+            {{ row.createdAt ? new Date(row.createdAt).toLocaleString('zh-CN', { hour12: false }) : '--' }}
           </template>
         </el-table-column>
         <el-table-column label="操作" width="174" fixed="right" align="right" header-align="right">
@@ -302,10 +298,10 @@ onMounted(() => {
     </el-card>
 
     <!-- 新增/编辑弹窗 -->
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(550px, 94vw)" destroy-on-close>
+    <el-dialog class="admin-overlay" v-model="dialogVisible" :title="dialogTitle" width="min(550px, 94vw)" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="100px">
         <el-form-item label="配置类型" prop="configType">
-          <el-select v-model="form.configType" style="width: 100%;">
+          <el-select popper-class="admin-overlay" v-model="form.configType" style="width: 100%;">
             <el-option label="文本分析评分 (LLM)" :value="2" />
             <el-option label="语音转文字 (ASR)" :value="1" />
           </el-select>
@@ -314,13 +310,13 @@ onMounted(() => {
           <el-input v-model="form.configName" placeholder="如：DeepSeek Flash" />
         </el-form-item>
         <el-form-item label="提供商" prop="provider">
-          <el-select v-model="form.provider" style="width: 100%">
+          <el-select popper-class="admin-overlay" v-model="form.provider" style="width: 100%">
             <el-option v-if="form.configType === 2" label="DeepSeek" value="deepseek" />
             <el-option v-else label="DashScope" value="dashscope" />
           </el-select>
         </el-form-item>
         <el-form-item label="模型名称" prop="modelName">
-          <el-select v-if="form.configType === 1" v-model="form.modelName" style="width: 100%">
+          <el-select popper-class="admin-overlay" v-if="form.configType === 1" v-model="form.modelName" style="width: 100%">
             <el-option label="千问 Audio 3.1 ASR" value="qwen-audio-3.1-asr-flash-filetrans" />
             <el-option label="Paraformer-v2（备选）" value="paraformer-v2" />
           </el-select>
@@ -342,7 +338,7 @@ onMounted(() => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="testDialogVisible" title="测试 DashScope ASR 配置" width="min(500px, 94vw)">
+    <el-dialog class="admin-overlay" v-model="testDialogVisible" title="测试 DashScope ASR 配置" width="min(500px, 94vw)">
       <el-alert type="info" :closable="false" title="上传一段不超过 20MB 的 MP3/WAV，系统将执行临时上传、任务轮询和结果解析。" />
       <el-upload
         style="margin-top: 18px"

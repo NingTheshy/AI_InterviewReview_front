@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import UserAvatar from '@/components/UserAvatar.vue'
+import ThumbUpIcon from '@/components/ThumbUpIcon.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -48,7 +49,7 @@ const dateLabel = computed(() => {
           <span>{{ item.positionTitle || '未填写岗位' }}</span>
         </div>
       </div>
-      <el-tag v-if="owned" :type="blocked ? 'danger' : published ? 'success' : 'info'" effect="plain" size="small">
+      <el-tag v-if="owned" class="journal-publication-status" :type="blocked ? 'danger' : published ? 'success' : 'info'" effect="plain">
         {{ blocked ? '管理员已下架' : published ? '已发布' : '已删除' }}
       </el-tag>
     </header>
@@ -86,7 +87,7 @@ const dateLabel = computed(() => {
       <template v-else>
         <div class="journal-stats" aria-label="面经互动统计">
           <span><el-icon><View /></el-icon>{{ item.viewCount || 0 }} 浏览</span>
-          <span><el-icon><Star /></el-icon>{{ item.likeCount || 0 }} 点赞</span>
+          <span><el-icon><ThumbUpIcon /></el-icon>{{ item.likeCount || 0 }} 点赞</span>
           <span><el-icon><CollectionTag /></el-icon>{{ item.favoriteCount || 0 }} 收藏</span>
         </div>
         <button type="button" class="journal-action journal-action-saved" :disabled="busy" @click="$emit('remove', item)">

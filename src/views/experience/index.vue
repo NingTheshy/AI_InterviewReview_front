@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { createPaginationState } from '@/utils/pagination'
 import { getExperienceList } from '@/api/experience'
 import UserAvatar from '@/components/UserAvatar.vue'
+import ThumbUpIcon from '@/components/ThumbUpIcon.vue'
 
 const route = useRoute()
 
@@ -92,7 +93,7 @@ function handleSizeChange(size) {
 <template>
   <div class="archive-page experience-page">
     <header class="editorial-masthead">
-      <div><p class="editorial-kicker">THE INTERVIEW JOURNAL / 经验广场</p><h1>别人的经历，也是你的启发。</h1><p class="masthead-description">读一份面经，了解一种思路，为下一次面试积累经验。</p></div>
+      <div><p class="editorial-kicker">经验广场</p><h1>别人的经历，也是你的启发。</h1><p class="masthead-description">读一份面经，了解一种思路，为下一次面试积累经验。</p></div>
       <span class="editorial-kicker">分享经历 · 共同进步</span>
     </header>
     <div class="archive-toolbar">
@@ -118,7 +119,7 @@ function handleSizeChange(size) {
           <div class="experience-stats">
             <span><el-icon><View /></el-icon>{{ item.viewCount || 0 }} 浏览</span>
             <span><el-icon><CollectionTag /></el-icon>{{ item.favoriteCount || 0 }} 收藏</span>
-            <span><el-icon><Star /></el-icon>{{ item.likeCount || 0 }} 点赞</span>
+            <span><el-icon><ThumbUpIcon /></el-icon>{{ item.likeCount || 0 }} 点赞</span>
             <span><el-icon><Document /></el-icon>{{ item.questionCount || 0 }} 题</span>
           </div>
           <div class="archive-actions"><RouterLink :to="detailLocation(item.id)" class="archive-open" :aria-label="`阅读面经：${item.title || '未命名面经'}`">阅读面经 <span aria-hidden="true">→</span></RouterLink></div>

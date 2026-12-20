@@ -84,7 +84,7 @@ function goLogin() {
         </div>
       </div>
     </header>
-    <main id="workspace-content" class="main-content" :class="{ 'paginated-main': ['InterviewList', 'ExperienceSquare', 'ExperienceDetailPublic', 'MyExperiences', 'ExperienceFavorites'].includes(route.name) }">
+    <main id="workspace-content" class="main-content" :class="{ 'paginated-main': ['InterviewList', 'ExperienceSquare', 'MyExperiences', 'ExperienceFavorites'].includes(route.name) }">
       <router-view />
     </main>
     <footer class="site-footer">

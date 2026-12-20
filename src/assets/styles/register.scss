@@ -1,0 +1,82 @@
+@use './login.scss';
+
+.register-page .auth-main {
+  grid-template-columns: .95fr 1.05fr;
+  gap: 72px;
+}
+
+.register-page .auth-form-panel { padding-left: 56px; }
+.register-page .auth-form-heading { margin-bottom: 20px; }
+.register-page .auth-headline { font-size: clamp(42px, 3.8vw, 60px); }
+.register-page .auth-note p { font-size: 19px; }
+.register-form :deep(.el-form-item) { margin-bottom: 20px; }
+.register-form :deep(.el-input__wrapper) { min-height: 44px; }
+.register-code-row { display: flex; width: 100%; gap: 12px; }
+.register-code-row .el-input { flex: 1; min-width: 0; }
+.register-code-row :deep(.register-code-button) {
+  width: 126px;
+  flex-shrink: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--ink);
+  background: var(--paper-inset);
+  border-color: var(--rule);
+  font-size: 12px;
+}
+.register-code-row :deep(.register-code-button:not(:disabled):hover) { background: #e7e5db; border-color: var(--app-focus-border); }
+.register-code-row :deep(.register-code-button.is-disabled) { color: var(--muted); opacity: .75; }
+.register-password-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.register-password-row :deep(.el-form-item) { min-width: 0; }
+.register-password-row :deep(.el-input__wrapper) { padding-left: 11px; padding-right: 10px; }
+.register-password-row :deep(.el-input__prefix-inner > .el-icon) { margin-right: 6px; }
+.register-password-row :deep(.el-input__inner) { font-size: 12px; }
+.register-feedback { min-height: 22px; margin-bottom: 10px; }
+.register-default-hint { color: var(--muted); }
+.register-code-feedback { color: var(--el-color-success); }
+.register-complete { padding: 40px 0; }
+.register-complete-icon { font-size: 42px; color: var(--el-color-success); margin-bottom: 24px; }
+.register-complete h2 { margin: 14px 0; font: 32px/1.5 var(--display-font); }
+.register-complete > p:last-of-type { font-size: 14px; line-height: 1.9; color: var(--muted); }
+.register-complete :deep(.register-login-button) { width: 100%; min-height: 44px; margin-top: 28px; }
+.register-complete :deep(.register-login-button > span) { display: flex; justify-content: space-between; width: 100%; }
+
+@media (max-width: 1300px) {
+  .register-page .auth-main { gap: 48px; }
+  .register-page .auth-form-panel { padding-left: 36px; }
+}
+
+@media (min-width: 961px) and (max-height: 760px) {
+  .register-page .auth-main { padding-top: 12px; padding-bottom: 12px; }
+  .register-page .auth-form-heading { margin-bottom: 16px; }
+  .register-page .auth-form-heading h2 { font-size: 28px; margin-top: 6px; }
+  .register-page .auth-form-heading > p:last-child { display: none; }
+  .register-page .auth-headline { font-size: 44px; }
+  .register-form :deep(.el-input__wrapper) { min-height: 40px; }
+  .register-code-row :deep(.register-code-button) { height: 40px; min-height: 40px; }
+  .register-page .auth-register { padding-top: 14px; }
+}
+
+@media (min-width: 961px) and (max-height: 640px) {
+  .register-page .auth-form-panel { padding-top: 0; padding-bottom: 0; }
+  .register-page .auth-form-heading { margin-bottom: 12px; }
+  .register-page .auth-form-heading h2 { font-size: 25px; line-height: 1.3; margin: 4px 0 0; }
+  .register-form :deep(.el-form-item) { margin-bottom: 18px; }
+  .register-form :deep(.el-form-item__label) { font-size: 12px; line-height: 18px; margin-bottom: 5px; }
+  .register-form :deep(.el-input__wrapper) { min-height: 38px; }
+  .register-code-row :deep(.register-code-button) { height: 38px; min-height: 38px; }
+  .register-page .auth-form :deep(.auth-submit) { height: 42px; min-height: 42px; }
+  .register-feedback { min-height: 20px; margin-bottom: 8px; font-size: 11px; }
+  .register-page .auth-register { padding-top: 12px; font-size: 12px; }
+}
+
+@media (max-width: 960px) {
+  .register-page .auth-main { grid-template-columns: 1fr; gap: 32px; }
+  .register-page .auth-form-panel { padding-left: 0; }
+}
+
+@media (max-width: 520px) {
+  .register-password-row { grid-template-columns: 1fr; gap: 0; }
+  .register-code-row { gap: 8px; }
+  .register-code-row :deep(.register-code-button) { width: 116px; padding-left: 8px; padding-right: 8px; }
+}

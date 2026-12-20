@@ -49,7 +49,7 @@ onMounted(load)
   <div class="experience-journal">
     <header class="journal-heading">
       <div>
-        <p class="editorial-kicker">SAVED FOR LATER / 值得回看</p>
+        <p class="editorial-kicker">值得回看</p>
         <h1>收藏的面经</h1>
         <p class="journal-description">把有启发的经历留在这里，在需要的时候重新翻阅。</p>
       </div>

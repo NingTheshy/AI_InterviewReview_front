@@ -102,7 +102,7 @@ onMounted(load)
   <div class="experience-journal">
     <header class="journal-heading">
       <div>
-        <p class="editorial-kicker">MY INTERVIEW JOURNAL / 我的分享</p>
+        <p class="editorial-kicker">我的分享</p>
         <h1>我的面经</h1>
         <p class="journal-description">整理面试题目，分享自己的经历，让每一次复盘都有回响。</p>
       </div>

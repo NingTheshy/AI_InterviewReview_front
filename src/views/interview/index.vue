@@ -314,7 +314,7 @@ function handleSizeChange(size) {
   <div class="archive-page interview-page">
     <header class="editorial-masthead">
       <div>
-        <p class="editorial-kicker">PERSONAL INTERVIEW ARCHIVE / 面试档案</p>
+        <p class="editorial-kicker">面试档案</p>
         <h1>每一次面试，都值得复盘。</h1>
         <p class="masthead-description">整理你的面试记录，在问答与反馈中找到下一步。</p>
       </div>

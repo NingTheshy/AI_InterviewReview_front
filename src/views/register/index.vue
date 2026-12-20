@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { sendCode, register } from '@/api/auth'
 import { useUserStore } from '@/store/useUserStore'
@@ -9,253 +9,246 @@ const router = useRouter()
 const userStore = useUserStore()
 const registerFormRef = ref(null)
 const loading = ref(false)
+const validating = ref(false)
 const codeLoading = ref(false)
 const codeCountdown = ref(0)
+const codeRequestedFor = ref('')
+const registerError = ref('')
+const accountCreated = ref(false)
+const loginFailed = ref(false)
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
+const capsLock = ref(false)
+const busy = computed(() => loading.value || validating.value)
+let countdownTimer = null
+let disposed = false
 
-const registerForm = reactive({
-  email: '',
-  username: '',
-  password: '',
-  confirmPassword: '',
-  code: ''
-})
-
+const registerForm = reactive({ email: '', username: '', password: '', confirmPassword: '', code: '' })
 const registerRules = {
   email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }
+    { required: true, whitespace: true, transform: value => value.trim(), message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', transform: value => value.trim(), message: '请输入正确的邮箱地址', trigger: 'blur' }
   ],
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 20, message: '用户名长度为3-20位', trigger: 'blur' }
+    { required: true, whitespace: true, transform: value => value.trim(), message: '请输入用户名', trigger: 'blur' },
+    { min: 2, max: 50, transform: value => value.trim(), message: '用户名需为 2–50 个字符', trigger: 'blur' }
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, message: '密码至少6位', trigger: 'blur' }
+    { required: true, whitespace: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, max: 50, message: '密码需为 6–50 个字符', trigger: 'blur' }
   ],
   confirmPassword: [
-    { required: true, message: '请确认密码', trigger: 'blur' },
-    {
-      validator: (rule, value, callback) => {
-        if (value !== registerForm.password) {
-          callback(new Error('两次输入的密码不一致'))
-        } else {
-          callback()
-        }
-      },
-      trigger: 'blur'
-    }
+    { required: true, message: '请再次输入密码', trigger: 'blur' },
+    { validator: (_rule, value, callback) => callback(value === registerForm.password ? undefined : new Error('两次输入的密码不一致')), trigger: 'blur' }
   ],
   code: [
-    { required: true, message: '请输入验证码', trigger: 'blur' }
+    { required: true, whitespace: true, transform: value => value.trim(), message: '请输入验证码', trigger: 'blur' },
+    { pattern: /^\d{6}$/, transform: value => value.trim(), message: '请输入 6 位数字验证码', trigger: 'blur' }
   ]
 }
 
+function stopCountdown() {
+  if (countdownTimer) clearInterval(countdownTimer)
+  countdownTimer = null
+}
+
+function startCountdown() {
+  stopCountdown()
+  const expiresAt = Date.now() + 60000
+  codeCountdown.value = 60
+  countdownTimer = setInterval(() => {
+    codeCountdown.value = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
+    if (!codeCountdown.value) stopCountdown()
+  }, 1000)
+}
+
+function clearError() { registerError.value = '' }
+function updateCapsLock(event) { capsLock.value = event.getModifierState?.('CapsLock') || false }
+function errorMessage(error, fallback) {
+  return error.code === 'ERR_NETWORK' || error.message === 'Network Error'
+    ? '暂时无法连接服务器，请稍后重试。'
+    : error.response?.data?.message || error.message || fallback
+}
+
 async function handleSendCode() {
-  if (!registerForm.email) {
-    ElMessage.warning('请先输入邮箱')
+  if (codeLoading.value || busy.value || codeCountdown.value || accountCreated.value) return
+  codeLoading.value = true
+  clearError()
+  try {
+    await registerFormRef.value.validateField('email')
+  } catch {
+    codeLoading.value = false
     return
   }
-  codeLoading.value = true
+  const email = registerForm.email.trim()
   try {
-    await sendCode({ email: registerForm.email })
-    ElMessage.success('验证码已发送')
-    codeCountdown.value = 60
-    const timer = setInterval(() => {
-      codeCountdown.value--
-      if (codeCountdown.value <= 0) {
-        clearInterval(timer)
-      }
-    }, 1000)
+    await sendCode({ email })
+    if (disposed) return
+    registerForm.code = ''
+    registerFormRef.value.clearValidate('code')
+    codeRequestedFor.value = email
+    startCountdown()
   } catch (error) {
-    // 错误已在拦截器中处理
+    registerError.value = errorMessage(error, '验证码请求失败，请稍后重试。')
   } finally {
     codeLoading.value = false
   }
 }
 
 async function handleRegister() {
+  if (busy.value || codeLoading.value || accountCreated.value) return
+  clearError()
+  validating.value = true
   try {
     await registerFormRef.value.validate()
   } catch {
     return
+  } finally {
+    validating.value = false
   }
-
+  if (disposed) return
   loading.value = true
+  const payload = {
+    email: registerForm.email.trim(), username: registerForm.username.trim(),
+    password: registerForm.password, code: registerForm.code.trim()
+  }
   try {
-    const res = await register({
-      email: registerForm.email,
-      username: registerForm.username,
-      password: registerForm.password,
-      code: registerForm.code
-    })
-    ElMessage.success('注册成功')
-    // 自动登录
-    if (res.data?.token) {
-      await userStore.login({
-        account: registerForm.username,
-        password: registerForm.password
-      })
-      router.replace('/')
-    } else {
-      // 如果注册接口未返回 token，用手动登录
-      await userStore.login({
-        account: registerForm.username,
-        password: registerForm.password
-      })
-      router.replace('/')
+    await register(payload)
+    if (disposed) return
+    accountCreated.value = true
+    stopCountdown()
+    try {
+      await userStore.login({ account: payload.username, password: payload.password })
+    } catch {
+      loginFailed.value = true
+      return
+    }
+    if (!disposed) {
+      ElMessage.success('注册成功，欢迎来到你的复盘空间')
+      await router.replace('/')
     }
   } catch (error) {
-    // 错误已在拦截器中处理
+    registerError.value = errorMessage(error, '注册未成功，请检查填写内容后重试。')
   } finally {
     loading.value = false
   }
 }
 
-function goLogin() {
-  router.push('/login')
-}
+watch(() => registerForm.email.trim(), () => {
+  registerForm.code = ''
+  codeRequestedFor.value = ''
+  clearError()
+  registerFormRef.value?.clearValidate('code')
+})
+watch(() => registerForm.password, () => {
+  if (registerForm.confirmPassword) registerFormRef.value?.validateField('confirmPassword').catch(() => {})
+})
+onBeforeUnmount(() => { disposed = true; stopCountdown() })
 </script>
 
 <template>
-  <div class="register-container">
-    <div class="register-card">
-      <h2 class="register-title">注册账号</h2>
-      <el-form
-        ref="registerFormRef"
-        :model="registerForm"
-        :rules="registerRules"
-        size="large"
-      >
-        <el-form-item prop="email">
-          <el-input
-            v-model="registerForm.email"
-            placeholder="邮箱"
-            prefix-icon="Message"
-          />
-        </el-form-item>
-        <el-form-item prop="username">
-          <el-input
-            v-model="registerForm.username"
-            placeholder="用户名"
-            prefix-icon="User"
-          />
-        </el-form-item>
-        <el-form-item prop="password">
-          <el-input
-            v-model="registerForm.password"
-            type="password"
-            placeholder="密码"
-            prefix-icon="Lock"
-            show-password
-          />
-        </el-form-item>
-        <el-form-item prop="confirmPassword">
-          <el-input
-            v-model="registerForm.confirmPassword"
-            type="password"
-            placeholder="确认密码"
-            prefix-icon="Lock"
-            show-password
-          />
-        </el-form-item>
-        <el-form-item prop="code">
-          <div class="code-row">
-            <el-input
-              v-model="registerForm.code"
-              placeholder="验证码"
-              prefix-icon="Key"
-            />
-            <el-button
-              :loading="codeLoading"
-              :disabled="codeCountdown > 0"
-              @click="handleSendCode"
-            >
-              {{ codeCountdown > 0 ? `${codeCountdown}s` : '发送验证码' }}
-            </el-button>
-          </div>
-        </el-form-item>
-        <el-form-item>
-          <el-button
-            type="primary"
-            :loading="loading"
-            style="width: 100%"
-            @click="handleRegister"
-          >
-            注册
-          </el-button>
-        </el-form-item>
-        <div class="register-footer">
-          <span>已有账号？</span>
-          <el-link type="primary" @click="goLogin">返回登录</el-link>
+  <div class="editorial-shell auth-page register-page">
+    <header class="auth-header">
+      <RouterLink class="logo" to="/experiences" aria-label="AI 面试复盘，前往经验广场">
+        <span class="logo-mark">复盘</span><span class="logo-divider">/</span><span class="logo-text">AI 面试复盘</span>
+      </RouterLink>
+      <RouterLink class="auth-guest-link" to="/experiences">先逛经验广场 <span aria-hidden="true">↗</span></RouterLink>
+    </header>
+
+    <main class="auth-main">
+      <section class="auth-story" aria-labelledby="register-story-title">
+        <p class="editorial-kicker">写下新的起点</p>
+        <h1 id="register-story-title" class="auth-headline">把每次尝试，<br>写成自己的<span>成长。</span></h1>
+        <p class="auth-description">为经历留一份记录，为进步找到方向。<br>从今天开始，积累属于你的面试复盘档案。</p>
+        <div class="auth-note" aria-label="复盘寄语">
+          <span class="auth-note-mark" aria-hidden="true">“</span>
+          <p>下一次从容，来自这一次认真回看。</p>
+          <span class="auth-note-caption">写给每一个准备出发的你</span>
         </div>
-      </el-form>
-    </div>
+        <ol class="auth-flow" aria-label="开启复盘的三个步骤">
+          <li><span class="auth-flow-index">01</span><strong>创建账号</strong><span>拥有你的复盘空间</span></li>
+          <li><span class="auth-flow-index">02</span><strong>留下记录</strong><span>准备简历与面试录音</span></li>
+          <li><span class="auth-flow-index">03</span><strong>看见进步</strong><span>读懂反馈，继续向前</span></li>
+        </ol>
+      </section>
+
+      <section class="auth-form-panel" aria-labelledby="register-title">
+        <template v-if="accountCreated && loginFailed">
+          <div class="register-complete" role="status">
+            <el-icon class="register-complete-icon"><CircleCheck /></el-icon>
+            <p class="editorial-kicker">新的起点</p>
+            <h2 id="register-title">账号已创建</h2>
+            <p>自动登录暂未完成。<br>请使用刚刚设置的用户名或邮箱登录。</p>
+            <el-button type="primary" class="register-login-button" @click="router.replace('/login')">前往登录 <span aria-hidden="true">→</span></el-button>
+          </div>
+        </template>
+        <template v-else>
+          <div class="auth-form-heading">
+            <p class="editorial-kicker">开启复盘</p>
+            <h2 id="register-title">注册账号</h2>
+            <p>建立你的复盘空间，让每一次经历都有积累。</p>
+          </div>
+          <el-form ref="registerFormRef" class="auth-form register-form" :model="registerForm" :rules="registerRules"
+            :disabled="loading" label-position="top" size="large" aria-label="创建账号" novalidate @submit.prevent="handleRegister">
+            <el-form-item label="邮箱" prop="email">
+              <el-input v-model="registerForm.email" type="email" name="email" autocomplete="email" inputmode="email"
+                placeholder="输入你的邮箱地址" :disabled="codeLoading" autocapitalize="off" :spellcheck="false" @input="clearError">
+                <template #prefix><el-icon><Message /></el-icon></template>
+              </el-input>
+            </el-form-item>
+            <el-form-item label="邮箱验证码" prop="code">
+              <div class="register-code-row">
+                <el-input v-model="registerForm.code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6"
+                  placeholder="输入 6 位验证码" @input="clearError">
+                  <template #prefix><el-icon><Key /></el-icon></template>
+                </el-input>
+                <el-button class="register-code-button" native-type="button" :loading="codeLoading" :disabled="codeCountdown > 0 || busy"
+                  @click="handleSendCode">{{ codeCountdown > 0 ? `${codeCountdown} 秒后重发` : '获取验证码' }}</el-button>
+              </div>
+            </el-form-item>
+            <el-form-item label="用户名" prop="username">
+              <el-input v-model="registerForm.username" name="username" autocomplete="username" placeholder="2–50 个字符，用于登录"
+                maxlength="50" autocapitalize="off" :spellcheck="false" @input="clearError">
+                <template #prefix><el-icon><User /></el-icon></template>
+              </el-input>
+            </el-form-item>
+            <div class="register-password-row">
+              <el-form-item label="密码" prop="password">
+                <el-input v-model="registerForm.password" :type="showPassword ? 'text' : 'password'" name="password" autocomplete="new-password"
+                  placeholder="设置 6–50 位密码" maxlength="50" @keydown="updateCapsLock" @keyup="updateCapsLock" @blur="capsLock = false" @input="clearError">
+                  <template #prefix><el-icon><Lock /></el-icon></template>
+                  <template #suffix><button type="button" class="auth-password-toggle" :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+                    :aria-pressed="showPassword" :disabled="loading" @click="showPassword = !showPassword"><el-icon><Hide v-if="showPassword" /><View v-else /></el-icon></button></template>
+                </el-input>
+              </el-form-item>
+              <el-form-item label="确认密码" prop="confirmPassword">
+                <el-input v-model="registerForm.confirmPassword" :type="showConfirmPassword ? 'text' : 'password'" name="confirmPassword" autocomplete="new-password"
+                  placeholder="再次输入密码" maxlength="50" @keydown="updateCapsLock" @keyup="updateCapsLock" @blur="capsLock = false" @input="clearError">
+                  <template #prefix><el-icon><Lock /></el-icon></template>
+                  <template #suffix><button type="button" class="auth-password-toggle" :aria-label="showConfirmPassword ? '隐藏确认密码' : '显示确认密码'"
+                    :aria-pressed="showConfirmPassword" :disabled="loading" @click="showConfirmPassword = !showConfirmPassword"><el-icon><Hide v-if="showConfirmPassword" /><View v-else /></el-icon></button></template>
+                </el-input>
+              </el-form-item>
+            </div>
+            <div class="auth-feedback register-feedback" aria-live="polite">
+              <p v-if="registerError" class="auth-error" role="alert"><el-icon><Warning /></el-icon><span>{{ registerError }}</span></p>
+              <p v-else-if="capsLock" class="auth-caps-hint">大写锁定已开启，请留意密码大小写。</p>
+              <p v-else-if="codeRequestedFor" class="register-code-feedback">验证码请求成功，请在 5 分钟内完成验证。</p>
+              <p v-else class="register-default-hint">验证码有效期 5 分钟，获取后即可完成注册。</p>
+            </div>
+            <el-button class="auth-submit" type="primary" native-type="submit" :loading="loading" :disabled="validating || codeLoading">
+              {{ loading ? '正在创建你的空间' : '注册并进入复盘空间' }}<span v-if="!loading" class="auth-submit-arrow" aria-hidden="true">→</span>
+            </el-button>
+          </el-form>
+          <div class="auth-register"><span>已有账号？</span><RouterLink to="/login">返回登录 <span aria-hidden="true">↗</span></RouterLink></div>
+        </template>
+      </section>
+    </main>
+
+    <footer class="auth-footer"><p>每一次认真，都在为下一次积累。</p><p>© {{ new Date().getFullYear() }} AI 面试复盘系统</p></footer>
   </div>
 </template>
 
-<style scoped>
-.register-container {
-  width: 100%;
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 18% 18%, rgba(117, 224, 211, 0.25), transparent 25rem),
-    radial-gradient(circle at 82% 82%, rgba(15, 116, 144, 0.4), transparent 30rem),
-    linear-gradient(135deg, #062c38 0%, #0d5262 54%, #08727c 100%);
-}
-
-.register-container::before,
-.register-container::after {
-  content: '';
-  position: absolute;
-  border: 1px solid rgba(219, 255, 252, 0.14);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.register-container::before { width: 34rem; height: 34rem; top: -17rem; right: -9rem; }
-.register-container::after { width: 21rem; height: 21rem; bottom: -10rem; left: -8rem; }
-
-.register-card {
-  position: relative;
-  z-index: 1;
-  width: min(400px, calc(100% - 32px));
-  padding: 36px 40px 32px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 20px;
-  box-shadow: 0 24px 70px rgba(2, 31, 39, 0.3);
-}
-
-.register-title {
-  text-align: center;
-  margin-bottom: 26px;
-  color: #143c47;
-  font-size: 26px;
-  letter-spacing: 0.03em;
-}
-
-.register-card :deep(.el-input__wrapper) { min-height: 42px; border-radius: 10px; background: #f7fbfb; }
-.register-card :deep(.el-button--primary) { min-height: 42px; border-radius: 10px; }
-
-.code-row {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-}
-
-.code-row .el-input {
-  flex: 1;
-}
-
-.register-footer {
-  text-align: center;
-  margin-top: -8px;
-  color: #658087;
-}
+<style scoped lang="scss">
+@use '@/assets/styles/register.scss';
 </style>

@@ -1,11 +1,12 @@
 <script setup>
-import { ref, watch, computed, nextTick, onMounted } from 'vue'
+import { ref, watch, nextTick, onMounted, onBeforeUnmount, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePermissionStore } from '@/store/usePermissionStore'
 
 const route = useRoute()
 const router = useRouter()
 const permissionStore = usePermissionStore()
+const refreshAdminView = inject('refreshAdminView')
 
 const visitedViews = ref([])
 const contextMenu = ref({ visible: false, left: 0, top: 0 })
@@ -81,8 +82,7 @@ function closeAllTags() {
 // 刷新当前标签
 function refreshSelectedTag() {
   if (!selectedTag.value) return
-  const { fullPath } = selectedTag.value
-  router.replace({ path: '/redirect' + fullPath })
+  refreshAdminView?.(selectedTag.value.path)
 }
 
 // 右键菜单
@@ -143,6 +143,7 @@ onMounted(() => {
   // 点击其他区域关闭右键菜单
   document.addEventListener('click', closeContextMenu)
 })
+onBeforeUnmount(() => document.removeEventListener('click', closeContextMenu))
 
 // 监听路由变化
 watch(() => route.path, () => {
@@ -182,12 +183,12 @@ watch(visitedViews, () => {
       <ul
         v-show="contextMenu.visible"
         :style="{ left: contextMenu.left + 'px', top: contextMenu.top + 'px' }"
-        class="contextmenu"
+        class="contextmenu admin-overlay"
       >
-        <li @click="refreshSelectedTag">刷新</li>
-        <li v-if="!selectedTag?.meta?.affix" @click="closeSelectedTag(selectedTag)">关闭</li>
-        <li @click="closeOthersTags">关闭其他</li>
-        <li @click="closeAllTags">关闭所有</li>
+        <li><button type="button" @click="refreshSelectedTag">刷新</button></li>
+        <li v-if="!selectedTag?.meta?.affix"><button type="button" @click="closeSelectedTag(selectedTag)">关闭</button></li>
+        <li><button type="button" @click="closeOthersTags">关闭其他</button></li>
+        <li><button type="button" @click="closeAllTags">关闭所有</button></li>
       </ul>
     </teleport>
   </div>
@@ -195,12 +196,11 @@ watch(visitedViews, () => {
 
 <style scoped>
 .tags-view-container {
-  height: 34px;
+  height: 44px;
   flex-shrink: 0;
   width: 100%;
-  background: #fff;
-  border-bottom: 1px solid #d8dce5;
-  box-shadow: 0 1px 3px rgba(22, 50, 67, 0.04);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
 }
 
 .tags-view-wrapper {
@@ -210,8 +210,8 @@ watch(visitedViews, () => {
   overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap;
-  padding: 0 8px;
-  gap: 4px;
+  padding: 0 24px;
+  gap: 18px;
 }
 
 .tags-view-wrapper::-webkit-scrollbar {
@@ -221,14 +221,13 @@ watch(visitedViews, () => {
 .tags-view-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 10px;
+  gap: 10px;
+  height: 100%;
+  padding: 0 8px;
   font-size: 12px;
-  color: #495060;
-  background: #fff;
-  border: 1px solid #d8dce5;
-  border-radius: 3px;
+  color: var(--muted);
+  background: transparent;
+  border-bottom: 2px solid transparent;
   text-decoration: none;
   cursor: pointer;
   flex-shrink: 0;
@@ -236,13 +235,12 @@ watch(visitedViews, () => {
 }
 
 .tags-view-item:hover {
-  color: #409eff;
+  color: var(--ink);
 }
 
 .tags-view-item.active {
-  color: #fff;
-  background-color: #0f7490;
-  border-color: #0f7490;
+  color: var(--ink);
+  border-bottom-color: var(--accent);
 }
 
 .tag-close {
@@ -262,22 +260,23 @@ watch(visitedViews, () => {
   position: fixed;
   z-index: 3000;
   margin: 0;
-  padding: 5px 0;
-  background: #fff;
-  border-radius: 4px;
-  box-shadow: 2px 2px 3px 0 rgba(0, 0, 0, 0.3);
+  padding: 6px;
+  background: #faf8f2;
+  border: 1px solid #d8d6cb;
+  border-radius: 3px;
+  box-shadow: 0 8px 24px #282b2518;
   list-style: none;
   font-size: 12px;
-  color: #333;
+  color: #282b25;
 }
 
 .contextmenu li {
   margin: 0;
-  padding: 7px 16px;
-  cursor: pointer;
+  padding: 0;
 }
 
-.contextmenu li:hover {
-  background: #eee;
+.contextmenu button { display: block; width: 100%; min-width: 116px; padding: 9px 14px; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.contextmenu button:hover {
+  background: #eeece3;
 }
 </style>

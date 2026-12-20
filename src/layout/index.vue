@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, provide } from 'vue'
+import { computed, onMounted, provide, reactive } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/store/useAppStore'
 import Sidebar from './components/Sidebar.vue'
 import Navbar from './components/Navbar.vue'
@@ -7,7 +8,14 @@ import AppMain from './components/AppMain.vue'
 import TagsView from './components/TagsView.vue'
 
 const appStore = useAppStore()
+const route = useRoute()
+const router = useRouter()
+const viewVersions = reactive({})
 provide('paginationTarget', '#admin-pagination-target')
+provide('refreshAdminView', async path => {
+  if (route.path !== path) await router.push(path)
+  viewVersions[path] = (viewVersions[path] || 0) + 1
+})
 const sidebarOpened = computed(() => appStore.sidebarOpened)
 
 function handleOverlayClick() {
@@ -31,7 +39,7 @@ onMounted(() => {
     <div class="main-container">
       <Navbar />
       <TagsView />
-      <AppMain />
+      <AppMain :view-versions="viewVersions" />
       <div class="admin-pagination-dock">
         <div id="admin-pagination-target"></div>
       </div>
@@ -54,7 +62,7 @@ onMounted(() => {
   height: 100vh;
   overflow: hidden;
   transition: width 0.28s cubic-bezier(.2,.8,.2,1);
-  box-shadow: 2px 0 12px rgba(12, 31, 47, 0.1);
+  box-shadow: none;
 }
 
 .sidebar-collapsed .sidebar-container {
@@ -67,7 +75,7 @@ onMounted(() => {
   flex-direction: column;
   overflow: hidden;
   min-width: 0;
-  background: #f5f7fa;
+  background: var(--paper);
 }
 
 .admin-pagination-dock {
@@ -77,9 +85,9 @@ onMounted(() => {
   right: 0;
   bottom: 0;
   z-index: 90;
-  padding: 0 44px;
-  background: #fff;
-  border-top: 1px solid #e7edf2;
+  padding: 0 32px;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
 }
 
 .admin-pagination-dock:has(.app-pagination) { display: block; }

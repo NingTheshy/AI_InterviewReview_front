@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createPaginationState } from '@/utils/pagination'
 import { ElMessage } from 'element-plus'
@@ -7,116 +7,273 @@ import { getExperienceDetail, getExperienceComments, addComment,
   likeExperience, unlikeExperience, favoriteExperience, unfavoriteExperience } from '@/api/experience'
 import { useUserStore } from '@/store/useUserStore'
 import UserAvatar from '@/components/UserAvatar.vue'
+import ThumbUpIcon from '@/components/ThumbUpIcon.vue'
 import ThreadComment from '@/components/ThreadComment.vue'
 import BackToList from '@/components/BackToList.vue'
+import ReportDirectory from '@/components/ReportDirectory.vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const loading = ref(true)
+const loadError = ref(false)
+const unavailable = ref(false)
 const experience = ref(null)
 const comments = ref([])
+const commentsLoading = ref(false)
+const commentsError = ref(false)
+const moreCommentsError = ref(false)
 const commentText = ref('')
 const commentLoading = ref(false)
+const likeLoading = ref(false)
+const favoriteLoading = ref(false)
 const commentPagination = reactive(createPaginationState())
+let detailVersion = 0
+let commentsVersion = 0
+
+const questions = computed(() => experience.value?.questions || [])
+const answerCount = computed(() => questions.value.filter(question => question.referenceAnswer?.trim()).length)
+const canInteract = computed(() => userStore.isLoggedIn && userStore.hasPermission('experience:interact'))
+const interactionDisabled = computed(() => userStore.isLoggedIn && !canInteract.value)
+const hasMoreComments = computed(() => comments.value.length < commentPagination.total)
+const sections = computed(() => [
+  ...questions.value.map((question, index) => {
+    const label = (question.questionText || '未命名题目').replace(/\s+/g, ' ').trim()
+    return { id: `experience-question-${index + 1}`, label: label.length > 32 ? `${label.slice(0, 32)}…` : label, title: label }
+  }),
+  { id: 'experience-comments', label: '讨论与交流' }
+])
+const publishedTime = computed(() => {
+  const value = experience.value?.publishedAt
+  if (!value) return '发布时间未记录'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '发布时间未记录' : date.toLocaleString('zh-CN', {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+  })
+})
 const listPaths = ['/experiences', '/my-experiences', '/experience-favorites']
 const returnPath = computed(() => {
-  // Restrict return destinations to the three experience lists, including direct/shared links.
   const candidates = [route.query.from, router.options.history.state.back]
   return candidates.find(value => typeof value === 'string' && listPaths.includes(value.split(/[?#]/)[0])) || '/experiences'
 })
-function formatTime(value) { return value ? new Date(value).toLocaleString('zh-CN') : '--' }
+
 async function fetchDetail() {
+  const version = ++detailVersion
+  ++commentsVersion
+  const id = route.params.id
   loading.value = true
+  loadError.value = false
+  unavailable.value = false
+  experience.value = null
+  comments.value = []
+  commentText.value = ''
+  commentPagination.page = 1
+  commentPagination.total = 0
+  commentsError.value = false
+  moreCommentsError.value = false
+  likeLoading.value = false
+  favoriteLoading.value = false
+  commentLoading.value = false
   try {
-    experience.value = (await getExperienceDetail(route.params.id)).data
-    await fetchComments()
-  } finally { loading.value = false }
+    const res = await getExperienceDetail(id)
+    if (version !== detailVersion) return
+    if (!res.data) throw new Error('面经不存在')
+    experience.value = res.data
+    void fetchComments()
+  } catch (error) {
+    if (version !== detailVersion) return
+    loadError.value = true
+    unavailable.value = [404, 410].includes(error.response?.status)
+  } finally {
+    if (version === detailVersion) loading.value = false
+  }
 }
-async function fetchComments() {
-  const res = await getExperienceComments(route.params.id, { page: commentPagination.page, size: commentPagination.size })
-  comments.value = res.data.records
-  commentPagination.total = res.data.total
+
+async function fetchComments({ append = false } = {}) {
+  if (!experience.value || (append && commentsLoading.value)) return
+  const version = ++commentsVersion
+  const id = route.params.id
+  const page = append ? commentPagination.page + 1 : 1
+  commentsLoading.value = true
+  commentsError.value = false
+  moreCommentsError.value = false
+  try {
+    const res = await getExperienceComments(id, { page, size: commentPagination.size })
+    if (version !== commentsVersion) return
+    commentPagination.total = res.data.total || 0
+    const records = res.data.records || []
+    comments.value = append
+      ? [...new Map([...comments.value, ...records].map(item => [item.id, item])).values()]
+      : records
+    commentPagination.page = page
+  } catch {
+    if (version === commentsVersion) {
+      if (append) moreCommentsError.value = true
+      else commentsError.value = true
+    }
+  } finally {
+    if (version === commentsVersion) commentsLoading.value = false
+  }
 }
+function loadMoreComments() { void fetchComments({ append: true }) }
+
+function goLogin() { router.push({ path: '/login', query: { redirect: route.fullPath } }) }
+function goToComments() {
+  const target = document.getElementById('experience-comments')
+  target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
+  target?.focus({ preventScroll: true })
+}
+
 async function toggleLike() {
-  if (!userStore.isLoggedIn) { router.push('/login'); return }
-  if (experience.value.liked) await unlikeExperience(route.params.id)
-  else await likeExperience(route.params.id)
-  experience.value.liked = !experience.value.liked
-  experience.value.likeCount += experience.value.liked ? 1 : -1
+  if (!userStore.isLoggedIn) { goLogin(); return }
+  if (!canInteract.value || likeLoading.value || !experience.value) return
+  const article = experience.value
+  likeLoading.value = true
+  try {
+    if (article.liked) await unlikeExperience(article.id)
+    else await likeExperience(article.id)
+    if (experience.value !== article) return
+    article.liked = !article.liked
+    article.likeCount = Math.max(0, Number(article.likeCount || 0) + (article.liked ? 1 : -1))
+  } catch {
+    // Keep the current state so the user can retry after the API error message.
+  } finally {
+    if (experience.value === article) likeLoading.value = false
+  }
 }
+
 async function toggleFavorite() {
-  if (!userStore.isLoggedIn) { router.push('/login'); return }
-  if (experience.value.favorited) await unfavoriteExperience(route.params.id)
-  else await favoriteExperience(route.params.id)
-  experience.value.favorited = !experience.value.favorited
-  experience.value.favoriteCount += experience.value.favorited ? 1 : -1
+  if (!userStore.isLoggedIn) { goLogin(); return }
+  if (!canInteract.value || favoriteLoading.value || !experience.value) return
+  const article = experience.value
+  favoriteLoading.value = true
+  try {
+    if (article.favorited) await unfavoriteExperience(article.id)
+    else await favoriteExperience(article.id)
+    if (experience.value !== article) return
+    article.favorited = !article.favorited
+    article.favoriteCount = Math.max(0, Number(article.favoriteCount || 0) + (article.favorited ? 1 : -1))
+  } catch {
+    // Keep the current state so the user can retry after the API error message.
+  } finally {
+    if (experience.value === article) favoriteLoading.value = false
+  }
 }
+
 async function submitComment() {
-  if (!commentText.value.trim()) return ElMessage.warning('请输入评论内容')
+  if (commentLoading.value || !experience.value) return
+  if (!userStore.isLoggedIn) { goLogin(); return }
+  if (!canInteract.value) return
+  const content = commentText.value.trim()
+  if (!content) return ElMessage.warning('请输入评论内容')
+  const article = experience.value
   commentLoading.value = true
   try {
-    await addComment(route.params.id, { content: commentText.value.trim() })
+    await addComment(article.id, { content })
+    if (experience.value !== article) return
     commentText.value = ''
     commentPagination.page = 1
     await fetchComments()
-    ElMessage.success('评论成功')
-  } finally { commentLoading.value = false }
+    ElMessage.success('评论已发表')
+  } catch {
+    // Retain the draft when publishing fails.
+  } finally {
+    if (experience.value === article) commentLoading.value = false
+  }
 }
-function handleCommentSizeChange(size) {
-  commentPagination.size = size
-  commentPagination.page = 1
-  fetchComments()
-}
-onMounted(fetchDetail)
+watch(() => route.params.id, fetchDetail, { immediate: true })
+onBeforeUnmount(() => { ++detailVersion; ++commentsVersion; experience.value = null })
 </script>
 
 <template>
-  <div class="experience-detail" v-loading="loading">
+  <div class="experience-detail">
     <BackToList :to="returnPath" />
-    <template v-if="experience">
-      <section class="card hero">
-        <h1>{{ experience.title }}</h1>
-        <div class="meta"><UserAvatar :size="28" :avatar="experience.authorAvatar" />
-          <span>{{ experience.authorNickname || '匿名发布者' }}</span>
-          <span>{{ experience.positionTitle }}</span>
-          <span>{{ formatTime(experience.publishedAt) }}</span>
+    <div v-if="loading" class="reader-loading" role="status" aria-label="正在加载面经" aria-busy="true">
+      <p class="editorial-kicker">正在翻开面经</p>
+      <el-skeleton :rows="7" animated />
+    </div>
+    <section v-else-if="loadError" class="reader-state" role="alert">
+      <span class="reader-state-mark" aria-hidden="true">/</span>
+      <h1>{{ unavailable ? '这篇面经暂时无法阅读' : '面经加载失败' }}</h1>
+      <p>{{ unavailable ? '面经可能已删除或停止公开，可以返回列表浏览其他经验。' : '请检查网络连接后重新加载。' }}</p>
+      <el-button @click="fetchDetail">重新加载</el-button>
+    </section>
+    <template v-else-if="experience">
+      <header class="reader-header">
+        <div class="reader-category">
+          <p class="editorial-kicker">面经手记</p>
+          <span class="reader-position">{{ experience.positionTitle || '面试经验' }}</span>
         </div>
-        <div class="actions">
-          <el-button :type="experience.liked ? 'primary' : 'default'" @click="toggleLike">👍 {{ experience.likeCount || 0 }} 点赞</el-button>
-          <el-button :type="experience.favorited ? 'warning' : 'default'" @click="toggleFavorite">⭐ {{ experience.favoriteCount || 0 }} 收藏</el-button>
-          <span>👁️ {{ experience.viewCount || 0 }} 浏览</span>
+        <h1>{{ experience.title || '未命名面经' }}</h1>
+        <div class="reader-byline">
+          <UserAvatar :size="40" :avatar="experience.authorAvatar" />
+          <div class="reader-author"><strong>{{ experience.authorNickname || '匿名发布者' }}</strong>
+            <time :datetime="experience.publishedAt || undefined">{{ publishedTime }}<span v-if="experience.publishedAt"> 发布</span></time>
+          </div>
+          <div class="reader-publication-meta"><span>{{ questions.length }} 道公开题目</span><span>{{ answerCount ? '含 AI 参考答案' : '仅公开题目' }}</span></div>
         </div>
-      </section>
-      <section class="card">
-        <h2>面试题目（{{ experience.questions?.length || 0 }}）</h2>
-        <article v-for="(q, index) in experience.questions" :key="q.id" class="question">
-          <h3>{{ index + 1 }}. {{ q.questionText }}</h3>
-          <div v-if="q.referenceAnswer" class="answer"><strong>AI 标准答案</strong><p>{{ q.referenceAnswer }}</p></div>
-        </article>
-      </section>
-      <section class="card">
-        <h2>评论</h2>
-        <div v-if="userStore.isLoggedIn">
-          <el-input v-model="commentText" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="写下你的看法" />
-          <el-button type="primary" :loading="commentLoading" @click="submitComment">发表评论</el-button>
+        <div class="reader-toolbar" aria-label="面经互动">
+          <button type="button" :class="['reader-action', { 'is-active': experience.liked }]" :aria-pressed="Boolean(experience.liked)"
+            :disabled="likeLoading || interactionDisabled" @click="toggleLike">
+            <el-icon :class="{ 'is-loading': likeLoading }"><Loading v-if="likeLoading" /><ThumbUpIcon v-else :filled="Boolean(experience.liked)" /></el-icon>
+            {{ experience.liked ? '已点赞' : '点赞' }}<span>{{ experience.likeCount || 0 }}</span>
+          </button>
+          <button type="button" :class="['reader-action', { 'is-active': experience.favorited }]" :aria-pressed="Boolean(experience.favorited)"
+            :disabled="favoriteLoading || interactionDisabled" @click="toggleFavorite">
+            <el-icon :class="{ 'is-loading': favoriteLoading }"><Loading v-if="favoriteLoading" /><CollectionTag v-else /></el-icon>
+            {{ experience.favorited ? '已收藏' : '收藏' }}<span>{{ experience.favoriteCount || 0 }}</span>
+          </button>
+          <button type="button" class="reader-action" @click="goToComments"><el-icon><ChatLineRound /></el-icon>讨论<span>{{ commentPagination.total }}</span></button>
+          <span class="reader-views"><el-icon><View /></el-icon>{{ experience.viewCount || 0 }} 次阅读</span>
         </div>
-        <el-button v-else link type="primary" @click="router.push('/login')">登录后发表评论</el-button>
-        <ThreadComment v-for="item in comments" :key="item.id" :item="item" :experience-id="route.params.id" @deleted="fetchComments" />
-      </section>
-      <div v-if="commentPagination.total > 0" class="pagination-wrapper">
-        <BasePagination v-model:current-page="commentPagination.page"
-                       v-model:page-size="commentPagination.size" :total="commentPagination.total"
-                       @current-change="fetchComments" @size-change="handleCommentSizeChange" :disabled="loading" />
+      </header>
+
+      <div class="reader-layout">
+        <ReportDirectory class="reader-directory" :sections="sections" title="本篇目录" nav-label="面经阅读目录" footnote="读过的每一道题，都是下一次面试的准备。" />
+        <div class="reader-body">
+          <div class="reader-section-intro"><h2>面试题目</h2><p>把问题读懂，再形成自己的回答。</p></div>
+          <div v-if="!questions.length" class="reader-empty">这篇面经暂未公开题目。</div>
+          <article v-for="(question, index) in questions" :id="`experience-question-${index + 1}`" :key="question.id || index"
+            class="reader-question" tabindex="-1" :aria-labelledby="`experience-question-title-${index + 1}`">
+            <p class="reader-question-index">第 {{ index + 1 }} 题<span aria-hidden="true"></span>面试题目</p>
+            <h3 :id="`experience-question-title-${index + 1}`">{{ question.questionText || '题目内容暂未提供' }}</h3>
+            <div v-if="question.referenceAnswer?.trim()" class="reader-answer">
+              <p class="reader-answer-label"><span aria-hidden="true">↳</span> AI 参考答案</p>
+              <p class="reader-answer-text">{{ question.referenceAnswer }}</p>
+            </div>
+            <p v-else class="reader-answer-unavailable">本题未公开参考答案，可以先整理自己的解题思路。</p>
+          </article>
+          <p v-if="answerCount" class="reader-answer-note">AI 参考答案供学习交流，请结合题目背景与实际场景判断。</p>
+
+          <section id="experience-comments" class="reader-discussion" tabindex="-1" aria-labelledby="reader-discussion-title">
+            <header class="reader-discussion-heading"><h2 id="reader-discussion-title">讨论与交流<span>{{ commentPagination.total }} 条主评论</span></h2><p>分享你的思路，也听听不同的解法。</p></header>
+            <form v-if="canInteract" class="reader-comment-form" aria-label="发表面经评论" @submit.prevent="submitComment">
+              <label for="experience-comment">写下你的看法</label>
+              <el-input id="experience-comment" v-model="commentText" type="textarea" :rows="4" maxlength="500" show-word-limit
+                placeholder="关于这道题，你会如何回答？" :disabled="commentLoading" @keydown.ctrl.enter.prevent="submitComment" @keydown.meta.enter.prevent="submitComment" />
+              <div class="reader-comment-footer"><span>支持 Ctrl + Enter 发布</span><el-button type="primary" native-type="submit" :loading="commentLoading" :disabled="!commentText.trim()">发表评论 <el-icon><ArrowRight /></el-icon></el-button></div>
+            </form>
+            <div v-else class="reader-comment-invite">
+              <p>{{ userStore.isLoggedIn ? '当前账号暂未开放互动权限，可以继续阅读大家的讨论。' : '登录后，和大家交流你的解题思路。' }}</p>
+              <el-button v-if="!userStore.isLoggedIn" @click="goLogin">登录参与讨论 <el-icon><ArrowRight /></el-icon></el-button>
+            </div>
+            <div v-loading="commentsLoading && !comments.length" class="reader-comments" :aria-busy="commentsLoading">
+              <div v-if="commentsError" class="reader-comments-state" role="alert"><p>评论加载失败，文章仍可继续阅读。</p><el-button text @click="fetchComments">重试加载评论</el-button></div>
+              <p v-else-if="!commentsLoading && !comments.length" class="reader-comments-state">还没有评论，期待你的第一份见解。</p>
+              <template v-else><ThreadComment v-for="item in comments" :key="item.id" :item="item" :experience-id="experience.id" @deleted="fetchComments" /></template>
+            </div>
+            <div v-if="comments.length && !commentsError" class="reader-comments-more">
+              <p v-if="moreCommentsError" role="alert">更多评论加载失败，已读评论仍保留，请重试。</p>
+              <el-button v-if="hasMoreComments" :loading="commentsLoading" :disabled="commentLoading" @click="loadMoreComments">{{ moreCommentsError ? '重试加载更多' : '加载更多评论' }}</el-button>
+              <span v-else>已显示全部 {{ commentPagination.total }} 条主评论</span>
+            </div>
+          </section>
+        </div>
       </div>
     </template>
   </div>
 </template>
 
-<style scoped>
-.experience-detail{flex:1;display:flex;flex-direction:column;width:100%;max-width:960px;margin:28px auto;padding:0 16px 40px;color:#243447}
-.pagination-wrapper{display:flex;justify-content:center;margin-top:auto;padding-top:24px;position:sticky;bottom:0;z-index:5;background:#f4f7f8}
-.card{background:#fff;border:1px solid #e7edf3;border-radius:14px;padding:26px;margin-bottom:18px;box-shadow:0 7px 25px #22354a08}
-h1{font-size:28px;margin:0 0 18px}h2{font-size:20px;margin:0 0 18px}.meta,.actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;color:#718096}.actions{margin-top:22px}
-.question{padding:18px 0;border-top:1px solid #edf1f5}.question h3{font-size:17px;margin:0 0 12px;white-space:pre-wrap}.answer{background:#f5f9fb;border-radius:9px;padding:16px;line-height:1.8}.answer p{white-space:pre-wrap;margin:8px 0 0}
+<style scoped lang="scss">
+@use '@/assets/styles/experience-reader.scss';
 </style>

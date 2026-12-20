@@ -26,11 +26,11 @@
 .resume-library :deep(.el-form-item) { margin-bottom: 14px; }
 .resume-option, .resume-status-item, .resume-actions { display: flex; align-items: center; gap: 8px; }
 .resume-option, .resume-status-item { justify-content: space-between; }
-.resume-status-list { margin-top: 14px; max-height: 170px; overflow: auto; }
-.resume-status-item { padding: 10px 0; border-top: 1px solid var(--rule); font-size: 11px; }
-.resume-status-item > div:first-child { min-width: 0; }
-.resume-status-item strong, .resume-status-item small { display: block; font-weight: 400; overflow-wrap: anywhere; }
-.resume-status-item small { color: var(--accent); margin-top: 5px; }
+.resume-status-list { --resume-row-height: 76px; margin-top: 14px; max-height: calc(var(--resume-row-height) * 2); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.resume-status-item { box-sizing: border-box; height: var(--resume-row-height); padding: 10px 0; border-top: 1px solid var(--rule); font-size: 11px; }
+.resume-status-item > div:first-child { flex: 1; min-width: 0; }
+.resume-status-item strong { display: block; font-weight: 400; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resume-status-item small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--accent); margin-top: 5px; line-height: 14px; }
 .resume-actions { flex-shrink: 0; }
 .type-options { display: flex; flex-wrap: wrap; gap: 10px; }
 .type-option { display: flex; align-items: center; gap: 8px; padding: 11px 16px; background: transparent; border: 1px solid var(--rule); border-radius: 2px; color: var(--muted); font-size: 13px; cursor: pointer; }

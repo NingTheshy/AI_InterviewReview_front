@@ -1,4 +1,5 @@
 <script setup>
+import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -60,7 +61,7 @@ async function handleDelete(row) {
     await ElMessageBox.confirm('删除后这条评论及全部回复会立即隐藏，记录将在 7 天后清理。确定删除吗？', '确认删除', {
       confirmButtonText: '删除',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning', customClass: 'admin-overlay'
     })
     await deleteAdminComment(row.id)
     ElMessage.success('删除成功')
@@ -90,22 +91,19 @@ onMounted(() => {
 
 <template>
   <div class="admin-comments">
+    <AdminPageHeader title="评论管理" eyebrow="社区交流" description="阅读评论上下文与回复关系，处理需要关注的交流内容。" :count="pagination.total" />
     <el-card class="pagination-card">
-      <template #header>
-        <span>评论管理</span>
-      </template>
 
       <div class="filters">
         <el-input v-model="filters.keyword" placeholder="评论内容" clearable @keyup.enter="search" />
         <el-input v-model="filters.author" placeholder="作者昵称或用户名" clearable @keyup.enter="search" />
         <el-input v-model="filters.experience" placeholder="面经标题" clearable @keyup.enter="search" />
-        <el-select v-model="filters.status" placeholder="状态">
+        <el-select popper-class="admin-overlay" v-model="filters.status" placeholder="状态">
           <el-option label="正常" :value="0" /><el-option label="已删除" :value="1" />
         </el-select>
-        <el-date-picker v-model="filters.timeRange" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss"
+        <el-date-picker popper-class="admin-overlay" v-model="filters.timeRange" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss"
                         start-placeholder="开始时间" end-placeholder="结束时间" range-separator="至" />
-        <el-button type="primary" @click="search">查询</el-button>
-        <el-button @click="reset">重置</el-button>
+        <div class="admin-filter-actions"><el-button type="primary" @click="search">查询</el-button><el-button @click="reset">重置</el-button></div>
       </div>
 
       <el-table :data="tableData" v-loading="loading" stripe>
@@ -149,7 +147,7 @@ onMounted(() => {
         />
       </div>
     </el-card>
-    <el-dialog v-model="detailVisible" title="评论详情" width="640px" destroy-on-close>
+    <el-dialog class="admin-overlay" v-model="detailVisible" title="评论详情" width="640px" destroy-on-close>
       <div v-if="detail" class="comment-detail">
         <p><strong>作者：</strong>{{ detail.authorDisplayName || detail.username || '未知用户' }}</p>
         <p><strong>所属面经：</strong>{{ detail.experienceTitle || `面经 #${detail.experienceId}` }}</p>

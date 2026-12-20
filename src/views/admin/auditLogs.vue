@@ -1,4 +1,5 @@
 <script setup>
+import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { onMounted, reactive, ref } from 'vue'
 import { getAuditLogList } from '@/api/admin'
@@ -45,16 +46,10 @@ onMounted(fetchList)
 
 <template>
   <div class="audit-page">
+    <AdminPageHeader title="审计日志" eyebrow="操作记录" description="追溯账号、模型配置与内容管理操作，展开记录查看变更详情。" :count="pagination.total">
+      <el-button icon="Refresh" :loading="loading" @click="fetchList">刷新记录</el-button>
+    </AdminPageHeader>
     <el-card shadow="never" class="pagination-card">
-      <template #header>
-        <div class="card-header">
-          <div>
-            <strong>权限与高风险操作审计</strong>
-            <p>记录账号、AI 配置和内容管理操作；展开可查看原始记录</p>
-          </div>
-          <el-button icon="Refresh" :loading="loading" @click="fetchList">刷新</el-button>
-        </div>
-      </template>
 
       <el-table v-loading="loading" :data="tableData" row-key="id" class="audit-table">
         <el-table-column type="expand" width="48">

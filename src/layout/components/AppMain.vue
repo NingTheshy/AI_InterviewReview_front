@@ -3,14 +3,15 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
-const key = computed(() => route.path)
+const props = defineProps({ viewVersions: { type: Object, default: () => ({}) } })
+const key = computed(() => `${route.path}:${props.viewVersions[route.path] || 0}`)
 </script>
 
 <template>
   <section class="app-main">
     <router-view v-slot="{ Component }">
       <transition name="fade-transform" mode="out-in">
-        <keep-alive>
+        <keep-alive :max="12">
           <component :is="Component" :key="key" />
         </keep-alive>
       </transition>
@@ -22,8 +23,8 @@ const key = computed(() => route.path)
 .app-main {
   flex: 1;
   overflow-y: auto;
-  padding: 22px 24px;
-  background: #f5f7fa;
+  padding: 28px 32px;
+  background: var(--paper);
   min-height: 0;
 }
 
@@ -34,6 +35,6 @@ const key = computed(() => route.path)
 }
 
 @media (max-width: 768px) {
-  .app-main { padding: 14px; }
+  .app-main { padding: 20px 16px; }
 }
 </style>

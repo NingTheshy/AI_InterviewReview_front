@@ -77,7 +77,7 @@ function formatTime(value) { return value ? new Date(value).toLocaleString('zh-C
 </script>
 
 <template>
-  <el-drawer :model-value="modelValue" :title="detail?.title || '面试完整复盘'" size="min(850px, 96vw)"
+  <el-drawer class="admin-overlay" append-to-body :model-value="modelValue" :title="detail?.title || '面试完整复盘'" size="min(850px, 96vw)"
     @update:model-value="emit('update:modelValue', $event)">
     <div v-loading="loading" class="recap">
       <template v-if="detail">

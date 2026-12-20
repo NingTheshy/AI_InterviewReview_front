@@ -1,4 +1,5 @@
 <script setup>
+import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -58,7 +59,7 @@ async function handleToggleStatus(row) {
     await ElMessageBox.confirm(`确定要${action}该经验吗？`, '确认', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning', customClass: 'admin-overlay'
     })
     await setExperienceStatus(row.id, { isPublic: newStatus })
     ElMessage.success(`已${action}`)
@@ -107,23 +108,21 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
 
 <template>
   <div class="admin-experiences">
+    <AdminPageHeader title="经验管理" eyebrow="公开内容" description="查看公开题目与参考答案，维护经验广场的内容秩序。" :count="pagination.total" />
     <el-card class="management-card">
-      <template #header>
-        <span>经验管理</span>
-      </template>
 
       <div class="filter-bar">
         <el-input v-model="filters.title" placeholder="面经标题" clearable @keyup.enter="search" />
         <el-input v-model="filters.author" placeholder="发布者" clearable @keyup.enter="search" />
         <el-input v-model="filters.company" placeholder="公司" clearable @keyup.enter="search" />
         <el-input v-model="filters.position" placeholder="岗位" clearable @keyup.enter="search" />
-        <el-select v-model="filters.moderation" placeholder="治理状态" clearable @change="search">
+        <el-select popper-class="admin-overlay" v-model="filters.moderation" placeholder="治理状态" clearable @change="search">
           <el-option label="正常" value="NORMAL" /><el-option label="已下架" value="BLOCKED" />
         </el-select>
-        <el-date-picker v-model="filters.dates" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss"
+        <el-date-picker popper-class="admin-overlay" v-model="filters.dates" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss"
           format="MM-DD HH:mm" range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间"
           @change="search" />
-        <el-button type="primary" @click="search">查询</el-button><el-button @click="reset">重置</el-button>
+        <div class="admin-filter-actions"><el-button type="primary" @click="search">查询</el-button><el-button @click="reset">重置</el-button></div>
       </div>
 
       <el-table :data="tableData" v-loading="loading" stripe table-layout="fixed" class="management-table">
@@ -181,7 +180,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
         />
       </div>
     </el-card>
-    <el-drawer v-model="detailVisible" title="面经内容" size="min(680px, 100%)">
+    <el-drawer class="admin-overlay" append-to-body v-model="detailVisible" title="面经内容" size="min(680px, 100%)">
       <div v-loading="detailLoading" class="detail-content">
         <template v-if="detail">
           <h2>{{ detail.title }}</h2>

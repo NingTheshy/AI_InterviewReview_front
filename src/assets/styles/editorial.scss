@@ -1,6 +1,8 @@
-/* The editorial theme belongs to the user workspace, including its teleported panels. */
+/* Shared editorial tokens for the workspaces and their teleported panels. */
 .editorial-shell,
-.editorial-overlay {
+.editorial-overlay,
+.admin-shell,
+.admin-overlay {
   --paper: #f7f4ed;
   --paper-inset: #eeece3;
   --ink: #282b25;
@@ -133,7 +135,7 @@
 .user-layout:has(.user-pagination-dock .app-pagination) { padding-bottom: 90px; }
 @media (max-width: 1300px) { .user-pagination-inner { padding: 0 32px; } }
 @media (max-width: 1000px) { .user-layout:has(.user-pagination-dock .app-pagination) { padding-bottom: 142px; } }
-.editorial-shell .editorial-kicker { font-size: 11px; letter-spacing: .14em; color: var(--accent); line-height: 1.6; }
+.editorial-shell .editorial-kicker { font-size: 12px; letter-spacing: .08em; color: var(--accent); line-height: 1.6; }
 .editorial-shell .editorial-heading { font-family: var(--display-font); font-weight: 400; letter-spacing: -.025em; }
 .editorial-shell .editorial-masthead {
   display: flex; justify-content: space-between; align-items: center; gap: 32px;
@@ -168,7 +170,7 @@
   border-bottom: 1px solid var(--rule); transition: background .18s;
   &:hover { background: rgba(238, 236, 227, .55); }
 }
-.editorial-shell .archive-index { align-self: start; padding-top: 6px; font: 13px Georgia, serif; color: var(--muted); }
+.editorial-shell .archive-index { place-self: center; padding: 0; text-align: center; font: 13px/1 Georgia, serif; font-variant-numeric: tabular-nums; color: var(--muted); }
 .editorial-shell .archive-record { min-width: 0; }
 .editorial-shell .archive-record h2 {
   font: 25px/1.6 var(--display-font); overflow-wrap: anywhere;

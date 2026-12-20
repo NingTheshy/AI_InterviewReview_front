@@ -213,7 +213,7 @@ onBeforeUnmount(stopResumePolling)
   <div class="upload-page">
     <!-- 页面标题 -->
     <div class="page-header">
-      <p class="editorial-kicker">CREATE A REVIEW / 新建档案</p>
+      <p class="editorial-kicker">新建档案</p>
       <h1>为下一次面试，积累一点进步。</h1>
       <p>选择已解析简历并上传面试音频，AI 将生成带时间轴的复盘报告</p>
     </div>
@@ -290,11 +290,11 @@ onBeforeUnmount(stopResumePolling)
                   </el-button>
                 </el-upload>
 
-                <div v-if="resumes.length" class="resume-status-list">
+                <div v-if="resumes.length" class="resume-status-list" role="region" aria-label="简历列表，可上下滚动查看" tabindex="0">
                   <div v-for="item in resumes" :key="item.id" class="resume-status-item">
                     <div>
-                      <strong>{{ item.originalName }}</strong>
-                      <small v-if="item.parseError">{{ item.parseError }}</small>
+                      <strong :title="item.originalName">{{ item.originalName }}</strong>
+                      <small v-if="item.parseError" :title="item.parseError">{{ item.parseError }}</small>
                     </div>
                     <div class="resume-actions">
                       <el-button v-if="item.parseStatus === 2" text type="primary" @click="handleRetryResume(item)">重试</el-button>

@@ -21,6 +21,8 @@ const pageCount = computed(() => Math.ceil(Math.max(0, props.total || 0) / size.
 const lastPage = computed(() => Math.max(1, pageCount.value))
 const current = computed(() => Math.min(lastPage.value, Math.max(1, Math.trunc(props.currentPage) || 1)))
 const sizes = PAGE_SIZE_OPTIONS
+// Keep size controls available after selecting a larger size on a multi-page list.
+const needsPagination = computed(() => props.total > PAGE_SIZE_OPTIONS[0])
 const visiblePages = computed(() => {
   if (!pageCount.value) return [1]
   const length = Math.min(5, pageCount.value)
@@ -29,6 +31,13 @@ const visiblePages = computed(() => {
 })
 const draftPage = ref(String(current.value))
 watch(current, value => { draftPage.value = String(value) })
+watch([() => props.total, () => props.currentPage, () => props.disabled], () => {
+  // Deleting the final record on a page must return to a valid page before hiding the bar.
+  if (!props.disabled && props.currentPage > lastPage.value) {
+    emit('update:currentPage', lastPage.value)
+    emit('current-change', lastPage.value)
+  }
+})
 
 function changePage(value) {
   if (props.disabled || !pageCount.value) return
@@ -59,8 +68,8 @@ function commitJump() {
 </script>
 
 <template>
-  <span class="pagination-anchor" hidden aria-hidden="true"></span>
-  <Teleport v-if="active" :to="paginationTarget || 'body'" :disabled="!paginationTarget" defer>
+  <span v-if="active && needsPagination" class="pagination-anchor" hidden aria-hidden="true"></span>
+  <Teleport v-if="active && needsPagination" :to="paginationTarget || 'body'" :disabled="!paginationTarget" defer>
   <nav v-bind="$attrs" :class="['app-pagination', { 'is-docked': paginationTarget }]" :aria-label="`分页，共 ${total} 条记录`">
     <div class="pagination-layout">
       <div class="pagination-size">

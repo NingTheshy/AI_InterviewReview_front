@@ -80,7 +80,7 @@ function updateCapsLock(event) {
 
     <main class="auth-main">
       <section class="auth-story" aria-labelledby="auth-story-title">
-        <p class="editorial-kicker">REFLECT. LEARN. GROW. / 每一次经历，都有回响</p>
+        <p class="editorial-kicker">每一次经历，都有回响</p>
         <h1 id="auth-story-title" class="auth-headline">
           把经历，<br>变成下一次的<span>底气。</span>
         </h1>
@@ -104,7 +104,7 @@ function updateCapsLock(event) {
 
       <section class="auth-form-panel" aria-labelledby="login-title">
         <div class="auth-form-heading">
-          <p class="editorial-kicker">WELCOME BACK / 欢迎回来</p>
+          <p class="editorial-kicker">欢迎回来</p>
           <h2 id="login-title">登录你的复盘空间</h2>
           <p>继续记录，继续向前。</p>
         </div>
