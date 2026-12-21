@@ -8,6 +8,11 @@
   outline-offset: 3px;
 }
 
+/* Anchor targets keep focus for navigation without outlining the entire section. */
+:is(section, article)[tabindex="-1"]:focus {
+  outline: none;
+}
+
 .el-input,
 .el-textarea,
 .el-select,

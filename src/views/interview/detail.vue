@@ -11,6 +11,7 @@ import {
   publishExperience, getPublicationCandidates, updatePublication, deletePublication
 } from '@/api/publication'
 import ReportDirectory from '@/components/ReportDirectory.vue'
+import RoleTranscript from '@/components/RoleTranscript.vue'
 import BackToList from '@/components/BackToList.vue'
 import axios from 'axios'
 import { getToken } from '@/utils/auth'
@@ -649,28 +650,11 @@ onBeforeUnmount(() => {
       <!-- 转写文本 -->
       <div class="section-card" v-if="interview.transcriptText || dialogueTurns.length || transcriptSegments.length">
         <h3 class="section-title">角色化转写</h3>
+        <p>按发言顺序阅读，原始转写内容完整保留。</p>
         <el-alert v-if="transcriptSegments.some(segment => segment.speakerRole === 'UNKNOWN')"
                   title="部分说话人角色尚无法确认，请使用上方“校正说话人”指定面试官和应聘者。"
                   type="warning" :closable="false" show-icon />
-        <div v-if="dialogueTurns.length" class="segment-list">
-          <div v-for="turn in dialogueTurns" :key="turn.turnIndex" class="segment-item">
-            <div class="segment-meta">
-              <el-tag size="small" :type="turn.role === 'CANDIDATE' ? 'success' : turn.role === 'INTERVIEWER' ? 'primary' : 'info'">
-                {{ turn.role === 'CANDIDATE' ? '应聘者' : turn.role === 'INTERVIEWER' ? '面试官' : '未知角色' }}
-              </el-tag>
-              <span>{{ turn.speakerId || 'unknown' }}</span>
-              <span>{{ Math.floor((turn.startTimeMs || 0) / 1000) }}s–{{ Math.floor((turn.endTimeMs || 0) / 1000) }}s</span>
-              <span>合并 {{ turn.sourceSentenceIndexes?.length || 1 }} 个原始片段</span>
-            </div>
-            <p>{{ turn.text }}</p>
-          </div>
-        </div>
-        <div v-else-if="transcriptSegments.length" class="segment-list">
-          <div v-for="(segment, index) in transcriptSegments" :key="index" class="segment-item">
-            <div class="segment-meta"><span>{{ segment.speakerId || '未知说话人' }}</span></div><p>{{ segment.text }}</p>
-          </div>
-        </div>
-        <div v-else class="transcript-text">{{ interview.transcriptText }}</div>
+        <RoleTranscript :turns="dialogueTurns" :segments="transcriptSegments" :text="interview.transcriptText || ''" />
       </div>
 
 
