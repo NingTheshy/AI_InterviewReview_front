@@ -52,6 +52,9 @@ onMounted(fetchList)
     <el-card shadow="never" class="pagination-card">
 
       <el-table v-loading="loading" :data="tableData" row-key="id" class="audit-table">
+        <el-table-column label="序号" width="76" align="center" header-align="center">
+          <template #default="{ $index }">{{ (pagination.page - 1) * pagination.size + $index + 1 }}</template>
+        </el-table-column>
         <el-table-column type="expand" width="48">
           <template #default="{ row }">
             <div class="audit-detail">
@@ -59,7 +62,7 @@ onMounted(fetchList)
                 <el-descriptions-item label="日志编号">{{ row.id }}</el-descriptions-item>
                 <el-descriptions-item label="来源 IP">{{ row.sourceIp || '未记录' }}</el-descriptions-item>
                 <el-descriptions-item label="动作代码">{{ row.action }}</el-descriptions-item>
-                <el-descriptions-item label="对象标识">{{ row.targetType }} #{{ row.targetId || '--' }}</el-descriptions-item>
+                <el-descriptions-item label="对象标识">{{ row.targetType }} {{ row.targetId || '--' }}</el-descriptions-item>
                 <el-descriptions-item label="操作前数据" :span="2"><pre>{{ formatSnapshot(row.beforeData) }}</pre></el-descriptions-item>
                 <el-descriptions-item label="操作后数据" :span="2"><pre>{{ formatSnapshot(row.afterData) }}</pre></el-descriptions-item>
                 <el-descriptions-item v-if="row.failureReason" label="失败原因" :span="2">{{ row.failureReason }}</el-descriptions-item>
@@ -73,7 +76,7 @@ onMounted(fetchList)
         <el-table-column label="操作者" min-width="170">
           <template #default="{ row }">
             <div class="primary-text">{{ row.operatorName || '未知用户' }}</div>
-            <div class="secondary-text">{{ row.operatorUsername ? `@${row.operatorUsername}` : row.operatorUserId ? `用户 #${row.operatorUserId}` : '系统执行' }}</div>
+            <div class="secondary-text">{{ row.operatorUsername ? `@${row.operatorUsername}` : row.operatorUserId ? `用户 ${row.operatorUserId}` : '系统执行' }}</div>
           </template>
         </el-table-column>
         <el-table-column label="操作内容" min-width="300">
@@ -85,7 +88,7 @@ onMounted(fetchList)
         <el-table-column label="操作对象" min-width="180">
           <template #default="{ row }">
             <div class="primary-text">{{ row.targetName || '未知对象' }}</div>
-            <div class="secondary-text">{{ row.targetAccount ? `@${row.targetAccount} · ` : '' }}{{ targetTypeText(row.targetType) }} #{{ row.targetId || '--' }}</div>
+            <div class="secondary-text">{{ row.targetAccount ? `@${row.targetAccount} · ` : '' }}{{ targetTypeText(row.targetType) }} {{ row.targetId || '--' }}</div>
           </template>
         </el-table-column>
         <el-table-column label="结果" min-width="130">

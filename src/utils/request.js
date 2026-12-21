@@ -1,5 +1,6 @@
+import { confirmDialog } from '@/utils/dialog'
 import axios from 'axios'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import { getToken, removeToken } from '@/utils/auth'
@@ -38,14 +39,14 @@ service.interceptors.response.use(
     if (res.code !== 200) {
       // 401: 未登录或 token 过期
       if (res.code === 401) {
-        ElMessageBox.confirm('登录已过期，请重新登录', '提示', {
+        confirmDialog('登录已过期，请重新登录', '提示', {
           confirmButtonText: '重新登录',
           cancelButtonText: '取消',
           type: 'warning'
         }).then(() => {
           removeToken()
           router.push('/login')
-        })
+        }).catch(() => {})
       } else if (!response.config.skipErrorMessage) {
         ElMessage.error(res.message || '请求失败')
       }

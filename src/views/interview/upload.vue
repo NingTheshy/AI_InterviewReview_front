@@ -1,7 +1,8 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { uploadInterview } from '@/api/interview'
 import { getResumeList, getResumeDetail, uploadResume, retryResume, deleteResume } from '@/api/resume'
 
@@ -144,15 +145,17 @@ async function handleRetryResume(item) {
 }
 
 async function handleDeleteResume(item) {
-  await ElMessageBox.confirm(
-    `确定从简历库移除「${item.originalName}」吗？移除后不能用于新面试，已创建的历史面试不受影响。如需再次使用，请重新上传。`,
-    '移除',
-    {
-      type: 'warning',
-      confirmButtonText: '确认移除',
-      cancelButtonText: '取消'
-    }
-  )
+  try {
+    await confirmDialog(
+      `确定从简历库移除「${item.originalName}」吗？移除后不能用于新面试，已创建的历史面试不受影响。如需再次使用，请重新上传。`,
+      '移除',
+      {
+        type: 'warning',
+        confirmButtonText: '确认移除',
+        cancelButtonText: '取消'
+      }
+    )
+  } catch { return }
   await deleteResume(item.id)
   if (form.resumeId === item.id) form.resumeId = null
   await fetchResumes()

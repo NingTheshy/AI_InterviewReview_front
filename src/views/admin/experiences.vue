@@ -1,8 +1,9 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { getAdminExperienceList, getAdminExperienceDetail, setExperienceStatus } from '@/api/admin'
 
 const loading = ref(false)
@@ -56,7 +57,7 @@ async function handleToggleStatus(row) {
   const newStatus = row.moderationStatus === 'NORMAL' ? 0 : 1
   const action = newStatus === 0 ? '下架' : '重新上架'
   try {
-    await ElMessageBox.confirm(`确定要${action}该经验吗？`, '确认', {
+    await confirmDialog(`确定要${action}该经验吗？`, '确认', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning', customClass: 'admin-overlay'
@@ -126,9 +127,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
       </div>
 
       <el-table :data="tableData" v-loading="loading" stripe table-layout="fixed" class="management-table">
+        <el-table-column label="序号" width="76" align="center" header-align="center">
+          <template #default="{ $index }">{{ (pagination.page - 1) * pagination.size + $index + 1 }}</template>
+        </el-table-column>
         <el-table-column label="面经标题" min-width="210">
           <template #default="{ row }">
-            <div class="cell-text" :title="`#${row.id} ${row.title || ''}`">#{{ row.id }} {{ row.title || '--' }}</div>
+            <div class="cell-text" :title="row.title || ''">{{ row.title || '--' }}</div>
           </template>
         </el-table-column>
         <el-table-column v-if="!narrowViewport" label="发布者" min-width="95">
@@ -200,16 +204,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
 </template>
 
 <style scoped>
-.pagination-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
-  padding-top: 20px;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: #fff;
-}
 .admin-experiences { min-height: 100%; display: flex; }
 .management-card { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: visible; }
 .management-card :deep(.el-card__body) { flex: 1; display: flex; flex-direction: column; min-height: 0; }

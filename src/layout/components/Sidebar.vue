@@ -66,7 +66,7 @@ function handleMenuSelect(index) {
 .menu-section { padding: 24px 24px 10px; color: #92988a; font-size: 10px; letter-spacing: .12em; }
 .menu-section-spaced { padding-top: 30px; }
 .menu-divider { height: 1px; margin: 18px 16px; background: #ffffff14; }
-.sidebar-footer { padding: 22px 20px; color: #a2a798; font-size: 11px; letter-spacing: .08em; white-space: nowrap; border-top: 1px solid #ffffff12; }
+.sidebar-footer { padding: 22px 20px; color: #a2a798; font-size: 11px; letter-spacing: .08em; white-space: nowrap; text-align: center; border-top: 1px solid #ffffff12; }
 .sidebar-footer span { color: #d99a84; }
 .el-menu { border-right: 0; background: transparent; }
 :deep(.el-menu-item) { height: 46px; line-height: 46px; margin: 3px 12px; width: auto; border-radius: 3px; color: #c4c8bb; font-size: 13px; }

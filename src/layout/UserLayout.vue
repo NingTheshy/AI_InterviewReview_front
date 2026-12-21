@@ -1,5 +1,5 @@
 <script setup>
-import { computed, provide } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/useUserStore'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -7,7 +7,6 @@ import UserAvatar from '@/components/UserAvatar.vue'
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
-provide('paginationTarget', '#user-pagination-target')
 
 const username = computed(() => userStore.nickname || userStore.username)
 const avatar = computed(() => userStore.avatar)
@@ -91,8 +90,5 @@ function goLogin() {
       <p>每一次面试，都值得复盘。</p>
       <p>© {{ new Date().getFullYear() }} AI 面试复盘系统</p>
     </footer>
-    <div class="user-pagination-dock">
-      <div id="user-pagination-target" class="user-pagination-inner"></div>
-    </div>
   </div>
 </template>

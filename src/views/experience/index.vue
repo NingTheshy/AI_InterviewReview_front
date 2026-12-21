@@ -126,6 +126,6 @@ function handleSizeChange(size) {
         </article>
       </template>
     </div>
-    <div v-if="pagination.total > 0 && !loadError" class="archive-pagination"><BasePagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" :total="pagination.total" @current-change="handlePageChange" @size-change="handleSizeChange" :disabled="loading" /></div>
+    <div v-if="!loadError" class="archive-pagination"><BasePagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" :total="pagination.total" @current-change="handlePageChange" @size-change="handleSizeChange" :disabled="loading" /></div>
   </div>
 </template>

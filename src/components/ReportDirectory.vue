@@ -100,6 +100,6 @@ onBeforeUnmount(() => {
 .directory-inner a { display: flex; align-items: center; gap: 14px; padding: 13px 12px; border-left: 2px solid transparent; color: var(--muted); font-size: 13px; }
 .directory-inner a:hover { color: var(--ink); background: var(--paper-inset); }
 .directory-inner a.active { color: var(--accent); border-left-color: var(--accent); background: #eee6db; }
-.directory-number { font: 13px Georgia, serif; }
+.directory-number { font-family: Georgia, serif; font-size: 13px; font-weight: 400; line-height: normal; font-variant-numeric: lining-nums tabular-nums; }
 .directory-footnote { margin: 52px 0 0 14px; color: var(--muted); font-size: 11px; line-height: 2; white-space: pre-line; }
 </style>

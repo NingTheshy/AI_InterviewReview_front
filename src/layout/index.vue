@@ -11,7 +11,6 @@ const appStore = useAppStore()
 const route = useRoute()
 const router = useRouter()
 const viewVersions = reactive({})
-provide('paginationTarget', '#admin-pagination-target')
 provide('refreshAdminView', async path => {
   if (route.path !== path) await router.push(path)
   viewVersions[path] = (viewVersions[path] || 0) + 1
@@ -40,9 +39,6 @@ onMounted(() => {
       <Navbar />
       <TagsView />
       <AppMain :view-versions="viewVersions" />
-      <div class="admin-pagination-dock">
-        <div id="admin-pagination-target"></div>
-      </div>
     </div>
   </div>
 </template>
@@ -78,28 +74,11 @@ onMounted(() => {
   background: var(--paper);
 }
 
-.admin-pagination-dock {
-  display: none;
-  position: fixed;
-  left: 218px;
-  right: 0;
-  bottom: 0;
-  z-index: 90;
-  padding: 0 32px;
-  background: var(--paper);
-  border-top: 1px solid var(--rule);
-}
-
-.admin-pagination-dock:has(.app-pagination) { display: block; }
-.sidebar-collapsed .admin-pagination-dock { left: 64px; }
-
 .drawer-bg {
   display: none;
 }
 
 @media screen and (max-width: 768px) {
-  .admin-pagination-dock,
-  .sidebar-collapsed .admin-pagination-dock { left: 0; padding: 0 14px; }
   .sidebar-container {
     position: absolute;
     z-index: 1000;

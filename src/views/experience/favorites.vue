@@ -70,7 +70,7 @@ onMounted(load)
           :busy="removingId === row.id" @remove="remove" />
       </template>
     </div>
-    <div v-if="total > 0 && !loadError" class="journal-pagination">
+    <div v-if="!loadError" class="journal-pagination">
       <BasePagination v-model:current-page="page" v-model:page-size="pageSize" :total="total" @current-change="load" @size-change="load" :disabled="loading" />
     </div>
   </div>

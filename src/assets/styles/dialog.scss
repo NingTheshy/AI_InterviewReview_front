@@ -1,0 +1,77 @@
+/* Shared dialogs, confirmation boxes and drawers, including teleported content. */
+.el-overlay { background: rgba(32, 35, 29, .42); backdrop-filter: blur(3px); }
+
+.app-confirmation.el-message-box {
+  width: min(480px, calc(100vw - 40px));
+  max-width: none;
+  padding: 26px 28px 24px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: #faf8f2;
+  box-shadow: 0 24px 80px #20231d29;
+  --el-messagebox-title-color: var(--ink);
+  --el-messagebox-content-color: var(--muted);
+  --el-messagebox-font-size: 14px;
+}
+.app-confirmation .el-message-box__header { padding: 0 34px 18px 0; border-bottom: 1px solid var(--rule); }
+.app-confirmation .el-message-box__title { color: var(--ink); font: 25px/1.5 var(--display-font); }
+.app-confirmation .el-message-box__content { padding: 24px 0; color: var(--muted); font-size: 14px; line-height: 1.9; }
+.app-confirmation .el-message-box__container { display: flex; align-items: flex-start; gap: 14px; }
+.app-confirmation .el-message-box__status { position: static; transform: none; flex: 0 0 40px; width: 40px; height: 40px; margin-top: 2px; border-radius: 50%; background: var(--paper-inset); font-size: 22px; }
+.app-confirmation .el-message-box__message { padding: 0; min-width: 0; overflow-wrap: anywhere; }
+.app-confirmation .el-message-box__message p { margin: 0; line-height: 1.9; }
+.app-confirmation .el-message-box__btns { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 18px 0 0; border-top: 1px solid var(--rule); }
+.app-confirmation .el-button { min-width: 88px; min-height: 40px; margin: 0; padding: 10px 18px; font-size: 14px; font-weight: 500; border-radius: 3px; box-shadow: none; }
+.app-confirmation .el-button--primary:not(.is-text):not(.is-link),
+.editorial-overlay.el-dialog .el-button--primary:not(.is-text):not(.is-link),
+.admin-overlay.el-dialog .el-button--primary:not(.is-text):not(.is-link) { box-shadow: none; transform: none; }
+.app-confirmation .el-button--primary:not(.is-text):not(.is-link):hover { transform: none; box-shadow: none; }
+
+.editorial-overlay.el-dialog, .admin-overlay.el-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - clamp(48px, 12vh, 128px));
+  margin: clamp(24px, 6vh, 64px) auto;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: #faf8f2;
+  box-shadow: 0 24px 80px #20231d29;
+}
+.editorial-overlay.el-dialog > .el-dialog__header, .admin-overlay.el-dialog > .el-dialog__header { flex-shrink: 0; margin: 0; padding: 24px 64px 20px 28px; border-bottom: 1px solid var(--rule); }
+.editorial-overlay.el-dialog .el-dialog__title, .admin-overlay.el-dialog .el-dialog__title { color: var(--ink); font: 25px/1.5 var(--display-font); }
+.editorial-overlay.el-dialog > .el-dialog__body, .admin-overlay.el-dialog > .el-dialog__body { min-height: 0; padding: 24px 28px; overflow-y: auto; overscroll-behavior: contain; color: var(--ink); font-size: 14px; line-height: 1.85; }
+.editorial-overlay.el-dialog > .el-dialog__footer, .admin-overlay.el-dialog > .el-dialog__footer { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px; padding: 18px 28px; border-top: 1px solid var(--rule); background: var(--paper); border-radius: 0 0 6px 6px; }
+.editorial-overlay.el-dialog .el-dialog__footer .el-button, .admin-overlay.el-dialog .el-dialog__footer .el-button { min-height: 40px; min-width: 88px; margin: 0; padding: 10px 18px; font-size: 14px; }
+.editorial-overlay.el-dialog .el-form-item, .admin-overlay.el-dialog .el-form-item { margin-bottom: 22px; }
+.editorial-overlay.el-dialog .el-form-item__label, .admin-overlay.el-dialog .el-form-item__label { color: var(--ink); font-size: 13px; }
+.editorial-overlay.el-dialog .el-input__wrapper, .editorial-overlay.el-dialog .el-select__wrapper,
+.admin-overlay.el-dialog .el-input__wrapper, .admin-overlay.el-dialog .el-select__wrapper { min-height: 40px; border-radius: 3px; box-shadow: 0 0 0 1px var(--rule) inset; background: var(--paper); }
+.editorial-overlay.el-dialog .el-textarea__inner, .admin-overlay.el-dialog .el-textarea__inner { background: var(--paper); border-radius: 3px; padding: 12px 14px; line-height: 1.85; }
+.editorial-overlay.el-dialog .el-input__count, .admin-overlay.el-dialog .el-input__count { background: transparent; }
+
+.app-confirmation .el-message-box__headerbtn,
+.editorial-overlay.el-dialog .el-dialog__headerbtn, .admin-overlay.el-dialog .el-dialog__headerbtn { position: absolute; top: 20px; right: 20px; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 3px; background: transparent; font-size: 18px; }
+.app-confirmation .el-message-box__headerbtn .el-icon,
+.editorial-overlay.el-dialog .el-dialog__headerbtn .el-icon, .admin-overlay.el-dialog .el-dialog__headerbtn .el-icon { color: var(--muted); }
+.app-confirmation .el-message-box__headerbtn:hover,
+.editorial-overlay.el-dialog .el-dialog__headerbtn:hover, .admin-overlay.el-dialog .el-dialog__headerbtn:hover { background: var(--paper-inset); border-color: var(--rule); }
+
+.editorial-overlay.el-drawer, .admin-overlay.el-drawer { background: #faf8f2; }
+.editorial-overlay.el-drawer > .el-drawer__header, .admin-overlay.el-drawer > .el-drawer__header { flex-shrink: 0; margin: 0; padding: 24px 28px; border-bottom: 1px solid var(--rule); }
+.editorial-overlay.el-drawer .el-drawer__title, .admin-overlay.el-drawer .el-drawer__title { color: var(--ink); font: 24px/1.5 var(--display-font); }
+.editorial-overlay.el-drawer > .el-drawer__body, .admin-overlay.el-drawer > .el-drawer__body { padding: 24px 28px; color: var(--ink); overscroll-behavior: contain; }
+.editorial-overlay.el-drawer .el-drawer__close-btn, .admin-overlay.el-drawer .el-drawer__close-btn { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; color: var(--muted); border-radius: 3px; }
+.editorial-overlay.el-drawer .el-drawer__close-btn:hover, .admin-overlay.el-drawer .el-drawer__close-btn:hover { background: var(--paper-inset); }
+
+@media (max-width: 640px) {
+  .app-confirmation.el-message-box { padding: 22px; }
+  .editorial-overlay.el-dialog, .admin-overlay.el-dialog { max-width: calc(100vw - 24px); max-height: calc(100dvh - 32px); margin: 16px auto; }
+  .editorial-overlay.el-dialog > .el-dialog__header, .admin-overlay.el-dialog > .el-dialog__header { padding: 20px 58px 18px 22px; }
+  .editorial-overlay.el-dialog > .el-dialog__body, .admin-overlay.el-dialog > .el-dialog__body { padding: 20px 22px; }
+  .editorial-overlay.el-dialog > .el-dialog__footer, .admin-overlay.el-dialog > .el-dialog__footer { padding: 16px 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-overlay, .editorial-overlay, .editorial-overlay *, .app-confirmation, .app-confirmation * { animation: none !important; transition: none !important; }
+}

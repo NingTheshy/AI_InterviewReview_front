@@ -1,8 +1,9 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { getAdminInterviewList, cancelAdminInterview, retryAdminInterview, editAdminInterview, deleteAdminInterview, restoreAdminInterview } from '@/api/admin'
 import AdminInterviewDetail from './AdminInterviewDetail.vue'
 
@@ -97,7 +98,7 @@ async function runAction(row, action) {
   const labels = { cancel: '取消处理', retry: '重试', delete: '删除', restore: '恢复' }
   if (action !== 'retry') {
     try {
-      await ElMessageBox.confirm(`确定要${labels[action]}面试“${row.title || row.id}”吗？`,
+      await confirmDialog(`确定要${labels[action]}面试“${row.title || row.id}”吗？`,
         `确认${labels[action]}`, { type: 'warning', customClass: 'admin-overlay' })
     } catch { return }
   }
@@ -162,11 +163,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
       </div>
 
       <el-table :data="tableData" v-loading="loading" stripe table-layout="fixed" class="management-table">
+        <el-table-column label="序号" width="76" align="center" header-align="center">
+          <template #default="{ $index }">{{ (pagination.page - 1) * pagination.size + $index + 1 }}</template>
+        </el-table-column>
         <el-table-column label="面试信息" min-width="210">
           <template #default="{ row }">
             <div class="cell-main" :title="row.title || ''">{{ row.title || '--' }}</div>
             <div class="cell-sub" :title="[row.companyName, row.positionTitle, row.interviewRound].filter(Boolean).join(' · ')">
-              #{{ row.id }} · {{ row.companyName || '未填公司' }} · {{ row.positionTitle || '未填岗位' }}<span v-if="row.interviewRound"> · {{ row.interviewRound }}</span>
+              {{ row.companyName || '未填公司' }} · {{ row.positionTitle || '未填岗位' }}<span v-if="row.interviewRound"> · {{ row.interviewRound }}</span>
             </div>
             <div v-if="narrowViewport" class="cell-sub">用户：{{ row.ownerDisplayName || row.username || row.userId }}</div>
           </template>
@@ -239,16 +243,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateViewport))
 </template>
 
 <style scoped>
-.pagination-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
-  padding-top: 20px;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: #fff;
-}
 .admin-interviews { min-height: 100%; display: flex; }
 .management-card { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: visible; }
 .management-card :deep(.el-card__body) { flex: 1; display: flex; flex-direction: column; min-height: 0; }

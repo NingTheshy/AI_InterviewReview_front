@@ -8,9 +8,9 @@
 .status-alert { margin: 20px 0 0; }
 .report-section { scroll-margin-top: 156px; padding: 32px 0 36px; border-bottom: 1px solid var(--rule); }
 .report-section:focus { outline: none; }
-.report-section-heading { display: flex; align-items: baseline; gap: 22px; font: 28px/1.6 var(--display-font); margin: 0 0 28px; span { color: var(--accent); font: 13px Georgia, serif; } }
+.report-section-heading { display: flex; align-items: baseline; gap: 22px; font: 28px/1.6 var(--display-font); margin: 0 0 28px; span { color: var(--accent); font-family: Georgia, serif; font-size: 13px; font-weight: 400; line-height: normal; font-variant-numeric: lining-nums tabular-nums; } }
 .overview-grid { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 28px; align-items: start; padding: 8px 0 24px; }
-.overview-score-value { display: flex; align-items: baseline; gap: 12px; color: var(--accent); font: 82px/1.1 Georgia, serif; small { color: var(--muted); font: 16px var(--body-font); } }
+.overview-score-value { display: flex; align-items: baseline; gap: 12px; color: var(--accent); font-family: Georgia, serif; font-size: 82px; font-weight: 400; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; small { color: var(--muted); font: 16px var(--body-font); } }
 .overview-score p { margin-top: 18px; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .overview-score i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
 .overview-finding + .overview-finding { margin-top: 24px; }
@@ -42,7 +42,7 @@
 .transcript-text { line-height: 1.95; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; padding: 20px; background: var(--paper-inset); }
 .question-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; }
 .question-index { color: var(--ink); font-weight: 500; margin-right: 6px; }
-.question-score { margin-left: auto; font: 21px Georgia, serif; white-space: nowrap; }
+.question-score { margin-left: auto; font-family: Georgia, serif; font-size: 21px; font-weight: 400; line-height: normal; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .score-list :deep(.el-collapse-item__header) { height: auto; min-height: 66px; padding: 12px 0; line-height: 1.5; background: transparent; }
 .score-list :deep(.el-collapse-item__wrap), :deep(.el-collapse) { background: transparent; }
 .question-content { padding: 16px 0 8px; }

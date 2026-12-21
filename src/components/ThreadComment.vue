@@ -1,7 +1,8 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { addComment, deleteComment, getCommentReplies } from '@/api/experience'
 import { useUserStore } from '@/store/useUserStore'
@@ -68,7 +69,7 @@ async function removeComment() {
   if (deleting.value) return
   deleting.value = true
   try {
-    await ElMessageBox.confirm('删除后这条评论及其全部回复都将隐藏。确定删除吗？', '删除评论', { type: 'warning' })
+    await confirmDialog('删除后这条评论及其全部回复都将隐藏。确定删除吗？', '删除评论', { type: 'warning' })
     await deleteComment(props.item.id)
     emit('deleted')
     ElMessage.success('删除成功')

@@ -117,7 +117,8 @@
 
 .auth-flow-index {
   color: var(--accent);
-  font: 13px Georgia, serif;
+  font-family: Georgia, serif; font-size: 13px; font-weight: 400; line-height: normal;
+  font-variant-numeric: lining-nums tabular-nums;
   margin-bottom: 2px;
 }
 

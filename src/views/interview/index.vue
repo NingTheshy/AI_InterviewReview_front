@@ -1,16 +1,20 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { createPaginationState } from '@/utils/pagination'
 import { useUserStore } from '@/store/useUserStore'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
+import InterviewInformationDialog from '@/components/InterviewInformationDialog.vue'
 import {
   getInterviewList, deleteInterview, retryInterview, getInterviewStatus,
-  cancelInterview, reanalyzeInterview, updateInterviewTitle,
+  cancelInterview, reanalyzeInterview,
   getInterviewRecycleBin, restoreInterview
 } from '@/api/interview'
 
 const router = useRouter()
+const informationVisible = ref(false)
+const editingInterviewId = ref(null)
 
 // 搜索表单
 const searchForm = reactive({
@@ -140,7 +144,7 @@ function goDetail(id) {
 async function handleDelete(row, event) {
   event?.stopPropagation()
   try {
-    await ElMessageBox.confirm(
+    await confirmDialog(
       `确定要删除面试「${row.title || '未命名面试'}」吗？删除后 7 天内可从回收站恢复。`,
       '确认删除',
       { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
@@ -171,8 +175,8 @@ async function handleRetry(row, event) {
 
 async function handleCancelProcessing(row, event) {
   event?.stopPropagation()
-  await ElMessageBox.confirm('取消后会保留已完成阶段的数据，稍后可以继续重试。', '取消处理', {
-    type: 'warning'
+  await confirmDialog('取消后会保留已完成阶段的数据，稍后可以继续重试。', '取消处理', {
+    type: 'warning', confirmButtonText: '确认取消'
   })
   await cancelInterview(row.id)
   ElMessage.success('任务已取消')
@@ -181,8 +185,8 @@ async function handleCancelProcessing(row, event) {
 
 async function handleReanalyze(row, event) {
   event?.stopPropagation()
-  await ElMessageBox.confirm('将使用当前默认 LLM 重新识别问答并评分，不会重复调用 ASR。', '重新分析', {
-    type: 'warning'
+  await confirmDialog('将使用当前默认 LLM 重新识别问答并评分，不会重复调用 ASR。', '重新分析', {
+    type: 'warning', confirmButtonText: '开始分析'
   })
   await reanalyzeInterview(row.id)
   ElMessage.success('已提交重新分析')
@@ -191,13 +195,8 @@ async function handleReanalyze(row, event) {
 
 async function handleRename(row, event) {
   event?.stopPropagation()
-  const { value } = await ElMessageBox.prompt('请输入新标题', '修改标题', {
-    inputValue: row.title,
-    inputValidator: value => Boolean(value?.trim()) || '标题不能为空'
-  })
-  await updateInterviewTitle(row.id, value.trim())
-  ElMessage.success('标题已更新')
-  fetchList()
+  editingInterviewId.value = row.id
+  informationVisible.value = true
 }
 
 async function openRecycleBin() {
@@ -381,7 +380,7 @@ function handleSizeChange(size) {
                 <el-dropdown-item v-if="item.status === 2 || item.status === 3" command="retry">重试</el-dropdown-item>
                 <el-dropdown-item v-if="item.status === 0" command="cancel">取消处理</el-dropdown-item>
                 <el-dropdown-item v-if="item.status === 1" command="reanalyze">重新分析</el-dropdown-item>
-                <el-dropdown-item command="rename">修改标题</el-dropdown-item>
+                <el-dropdown-item command="rename" :disabled="item.status === 0">编辑面试信息</el-dropdown-item>
                 <el-dropdown-item command="delete" divided>删除面试</el-dropdown-item>
               </el-dropdown-menu></template>
             </el-dropdown>
@@ -389,7 +388,7 @@ function handleSizeChange(size) {
         </article>
       </template>
     </div>
-    <div v-if="pagination.total > 0 && !loadError" class="archive-pagination">
+    <div v-if="!loadError" class="archive-pagination">
       <BasePagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" :total="pagination.total" @current-change="handlePageChange" @size-change="handleSizeChange" :disabled="loading" />
     </div>
     <el-drawer v-model="recycleVisible" append-to-body class="editorial-overlay recycle-drawer" title="面试回收站 · 保留 7 天" size="min(520px, 100vw)">
@@ -402,4 +401,5 @@ function handleSizeChange(size) {
       </div>
     </el-drawer>
   </div>
+  <InterviewInformationDialog v-model="informationVisible" :interview-id="editingInterviewId" @saved="fetchList" />
 </template>

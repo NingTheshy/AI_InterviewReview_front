@@ -4,7 +4,7 @@
 .page-header p:not(.editorial-kicker) { color: var(--muted); font-size: 14px; line-height: 1.85; }
 .form-card { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 40px; padding: 36px 0; border-bottom: 1px solid var(--rule); }
 .step-header { display: flex; align-items: baseline; gap: 16px; }
-.step-num { font: 15px Georgia, serif; color: var(--accent); }
+.step-num { font-family: Georgia, serif; font-size: 15px; font-weight: 400; line-height: normal; font-variant-numeric: lining-nums tabular-nums; color: var(--accent); }
 .step-header h3 { font: 24px/1.5 var(--display-font); margin-bottom: 12px; }
 .step-header p { color: var(--muted); font-size: 12px; line-height: 1.9; }
 .step-body { min-width: 0; }

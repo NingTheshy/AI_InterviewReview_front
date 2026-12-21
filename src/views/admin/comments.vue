@@ -1,8 +1,9 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { getAdminCommentList, getAdminCommentDetail, deleteAdminComment } from '@/api/admin'
 
 const loading = ref(false)
@@ -58,7 +59,7 @@ function handleSizeChange(size) {
 
 async function handleDelete(row) {
   try {
-    await ElMessageBox.confirm('删除后这条评论及全部回复会立即隐藏，记录将在 7 天后清理。确定删除吗？', '确认删除', {
+    await confirmDialog('删除后这条评论及全部回复会立即隐藏，记录将在 7 天后清理。确定删除吗？', '确认删除', {
       confirmButtonText: '删除',
       cancelButtonText: '取消',
       type: 'warning', customClass: 'admin-overlay'
@@ -107,15 +108,18 @@ onMounted(() => {
       </div>
 
       <el-table :data="tableData" v-loading="loading" stripe>
+        <el-table-column label="序号" width="76" align="center" header-align="center">
+          <template #default="{ $index }">{{ (pagination.page - 1) * pagination.size + $index + 1 }}</template>
+        </el-table-column>
         <el-table-column prop="content" label="评论内容" min-width="200" show-overflow-tooltip />
         <el-table-column label="作者" min-width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.authorDisplayName || row.username || '未知用户' }}</template>
         </el-table-column>
         <el-table-column label="所属面经" min-width="150" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.experienceTitle || `面经 #${row.experienceId}` }}</template>
+          <template #default="{ row }">{{ row.experienceTitle || `面经 ${row.experienceId}` }}</template>
         </el-table-column>
         <el-table-column label="回复关系" min-width="125">
-          <template #default="{ row }">{{ row.parentId ? `回复评论 #${row.parentId}` : '顶层评论' }}</template>
+          <template #default="{ row }">{{ row.parentId ? `回复评论 ${row.parentId}` : '顶层评论' }}</template>
         </el-table-column>
         <el-table-column label="发表时间" min-width="155">
           <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
@@ -150,10 +154,10 @@ onMounted(() => {
     <el-dialog class="admin-overlay" v-model="detailVisible" title="评论详情" width="640px" destroy-on-close>
       <div v-if="detail" class="comment-detail">
         <p><strong>作者：</strong>{{ detail.authorDisplayName || detail.username || '未知用户' }}</p>
-        <p><strong>所属面经：</strong>{{ detail.experienceTitle || `面经 #${detail.experienceId}` }}</p>
+        <p><strong>所属面经：</strong>{{ detail.experienceTitle || `面经 ${detail.experienceId}` }}</p>
         <p><strong>发表时间：</strong>{{ formatTime(detail.createdAt) }}</p>
         <p><strong>状态：</strong>{{ detail.deleted ? '已删除' : '正常' }}</p>
-        <p v-if="detail.parentId"><strong>回复评论 #{{ detail.parentId }}：</strong>{{ detail.parentContent || '原评论已清理' }}</p>
+        <p v-if="detail.parentId"><strong>回复评论 {{ detail.parentId }}：</strong>{{ detail.parentContent || '原评论已清理' }}</p>
         <p><strong>评论全文：</strong></p><div class="full-content">{{ detail.content }}</div>
       </div>
     </el-dialog>
@@ -171,14 +175,4 @@ onMounted(() => {
 .comment-detail p { margin: 0 0 12px; overflow-wrap: anywhere; }
 .full-content { white-space: pre-wrap; overflow-wrap: anywhere; background: #f5f7fa; padding: 14px; border-radius: 8px; max-height: 50vh; overflow: auto; }
 @media (max-width: 1100px) { .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.pagination-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
-  padding-top: 20px;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: #fff;
-}
 </style>

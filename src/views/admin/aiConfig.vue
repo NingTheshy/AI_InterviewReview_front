@@ -1,8 +1,9 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import {
   getAiConfigList, createAiConfig, updateAiConfig, deleteAiConfig,
   setDefaultAiConfig, testAiConfig
@@ -117,7 +118,7 @@ async function handleSubmit() {
 
 async function handleDelete(row) {
   try {
-    await ElMessageBox.confirm(`确定要删除配置「${row.configName}」吗？`, '确认删除', {
+    await confirmDialog(`确定要删除配置「${row.configName}」吗？`, '确认删除', {
       confirmButtonText: '删除',
       cancelButtonText: '取消',
       type: 'warning', customClass: 'admin-overlay'
@@ -226,6 +227,9 @@ onMounted(() => {
       </template>
 
       <el-table :data="tableData" v-loading="loading" class="config-table" table-layout="fixed">
+        <el-table-column label="序号" width="76" align="center" header-align="center">
+          <template #default="{ $index }">{{ (pagination.page - 1) * pagination.size + $index + 1 }}</template>
+        </el-table-column>
         <el-table-column label="配置" min-width="230">
           <template #default="{ row }">
             <div class="config-name" :title="row.configName">{{ row.configName }}</div>
@@ -390,16 +394,6 @@ onMounted(() => {
 .row-actions { display: flex; justify-content: flex-end; gap: 3px; white-space: nowrap; }
 .row-actions :deep(.el-button + .el-button) { margin-left: 0; }
 
-.pagination-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
-  padding: 16px 20px 0;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: #fff;
-}
 
 .test-message {
   margin-top: 6px;
@@ -413,6 +407,5 @@ onMounted(() => {
   .page-heading { align-items: flex-start; }
   .page-heading h1 { font-size: 20px; }
   .page-heading p { max-width: 220px; line-height: 1.5; }
-  .pagination-wrapper { overflow-x: auto; }
 }
 </style>

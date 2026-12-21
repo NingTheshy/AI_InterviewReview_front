@@ -47,6 +47,11 @@ export function updateInterviewTitle(id, title) {
   return request.put(`/interviews/${id}/title`, { title })
 }
 
+// 编辑面试信息与岗位 JD；返回是否已启动重新分析。
+export function updateInterviewInformation(id, data) {
+  return request.put(`/interviews/${id}/information`, data)
+}
+
 // 获取七天内可恢复的面试
 export function getInterviewRecycleBin() {
   return request.get('/interviews/recycle-bin')

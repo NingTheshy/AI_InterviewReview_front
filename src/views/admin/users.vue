@@ -1,8 +1,9 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import AdminPageHeader from '@/components/AdminPageHeader.vue'
 import { createPaginationState } from '@/utils/pagination'
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { getUserList, updateUserStatus, updateUserRole } from '@/api/admin'
 
 const loading = ref(false)
@@ -54,7 +55,7 @@ async function handleToggleStatus(row) {
   const newStatus = row.status === 1 ? 0 : 1
   const action = newStatus === 0 ? '禁用' : '启用'
   try {
-    await ElMessageBox.confirm(`确定要${action}用户「${row.username}」吗？`, '确认', {
+    await confirmDialog(`确定要${action}用户「${row.username}」吗？`, '确认', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning', customClass: 'admin-overlay'
@@ -74,7 +75,7 @@ async function handleChangeRole(row) {
   const nextRoles = hasAdminRole ? ['user'] : ['user', 'admin']
   const roleLabel = hasAdminRole ? '普通用户' : '管理员（同时保留普通用户角色）'
   try {
-    await ElMessageBox.confirm(`确定将「${row.username}」的角色修改为${roleLabel}吗？`, '确认', {
+    await confirmDialog(`确定将「${row.username}」的角色修改为${roleLabel}吗？`, '确认', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning', customClass: 'admin-overlay'
@@ -128,6 +129,9 @@ onMounted(() => {
       </el-form>
 
       <el-table :data="tableData" v-loading="loading" stripe>
+        <el-table-column label="序号" width="76" align="center" header-align="center">
+          <template #default="{ $index }">{{ (pagination.page - 1) * pagination.size + $index + 1 }}</template>
+        </el-table-column>
         <el-table-column prop="username" label="用户名" width="120" />
         <el-table-column prop="email" label="邮箱" min-width="180" show-overflow-tooltip />
         <el-table-column prop="nickname" label="昵称" width="120">
@@ -202,14 +206,4 @@ onMounted(() => {
   margin-bottom: 16px;
 }
 
-.pagination-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
-  padding-top: 20px;
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: #fff;
-}
 </style>

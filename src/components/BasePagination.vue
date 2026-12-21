@@ -1,12 +1,8 @@
 <script setup>
-import { computed, inject, onActivated, onDeactivated, ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/utils/pagination'
 
 defineOptions({ inheritAttrs: false })
-const paginationTarget = inject('paginationTarget', null)
-const active = ref(true)
-onActivated(() => { active.value = true })
-onDeactivated(() => { active.value = false })
 
 const props = defineProps({
   currentPage: { type: Number, default: 1 },
@@ -21,8 +17,8 @@ const pageCount = computed(() => Math.ceil(Math.max(0, props.total || 0) / size.
 const lastPage = computed(() => Math.max(1, pageCount.value))
 const current = computed(() => Math.min(lastPage.value, Math.max(1, Math.trunc(props.currentPage) || 1)))
 const sizes = PAGE_SIZE_OPTIONS
-// Keep size controls available after selecting a larger size on a multi-page list.
-const needsPagination = computed(() => props.total > PAGE_SIZE_OPTIONS[0])
+// Visibility depends on the record count, even after selecting a larger page size.
+const needsPagination = computed(() => props.total >= PAGE_SIZE_OPTIONS[0])
 const visiblePages = computed(() => {
   if (!pageCount.value) return [1]
   const length = Math.min(5, pageCount.value)
@@ -68,9 +64,7 @@ function commitJump() {
 </script>
 
 <template>
-  <span v-if="active && needsPagination" class="pagination-anchor" hidden aria-hidden="true"></span>
-  <Teleport v-if="active && needsPagination" :to="paginationTarget || 'body'" :disabled="!paginationTarget" defer>
-  <nav v-bind="$attrs" :class="['app-pagination', { 'is-docked': paginationTarget }]" :aria-label="`分页，共 ${total} 条记录`">
+  <nav v-if="needsPagination" v-bind="$attrs" class="app-pagination" :aria-label="`分页，共 ${total} 条记录`">
     <div class="pagination-layout">
       <div class="pagination-size">
         <label :for="`${jumpId}-size`">每页</label>
@@ -112,7 +106,6 @@ function commitJump() {
       </form>
     </div>
   </nav>
-  </Teleport>
 </template>
 
 <style scoped>
@@ -131,7 +124,6 @@ function commitJump() {
   padding: 16px 0;
   border-top: 1px solid var(--rule, var(--el-border-color-light));
 }
-.is-docked .pagination-layout { border-top: 0; }
 .pagination-size, .pagination-size-control, .pagination-center, .pagination-jump {
   display: flex;
   align-items: center;

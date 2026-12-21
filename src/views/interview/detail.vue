@@ -1,7 +1,8 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import {
   getInterviewDetail, getInterviewNote, saveInterviewNote,
   getQuestionNote, saveQuestionNote, updateSpeakerRoles
@@ -214,7 +215,9 @@ async function savePublication() {
 }
 
 async function handleWithdrawPublication() {
-  await ElMessageBox.confirm('删除后旧链接失效，评论、点赞和收藏清零。重新发布将生成新链接。', '删除面经', { type: 'warning' })
+  try {
+    await confirmDialog('删除后旧链接失效，评论、点赞和收藏清零。重新发布将生成新链接。', '删除面经', { type: 'warning' })
+  } catch { return }
   await deletePublication(publication.value.id)
   publication.value = null
   publicationDialogVisible.value = false
@@ -747,7 +750,7 @@ onBeforeUnmount(() => {
         <p class="dialog-hint">只修改角色映射，不改变原始转写文本和时间戳；保存后仅重新执行问答识别和评分。</p>
         <div v-for="mapping in speakerMappings" :key="mapping.speakerId" class="speaker-row">
           <strong>{{ mapping.speakerId }}</strong>
-          <el-select v-model="mapping.role" style="width: 180px">
+          <el-select popper-class="editorial-overlay" v-model="mapping.role" style="width: 180px">
             <el-option label="候选人" value="CANDIDATE" />
             <el-option label="面试官" value="INTERVIEWER" />
             <el-option label="保持未知（不提交）" value="" />

@@ -28,12 +28,6 @@ const key = computed(() => `${route.path}:${props.viewVersions[route.path] || 0}
   min-height: 0;
 }
 
-.app-main:has(.pagination-anchor) { padding-bottom: 112px; }
-
-@media (max-width: 1000px) {
-  .app-main:has(.pagination-anchor) { padding-bottom: 164px; }
-}
-
 @media (max-width: 768px) {
   .app-main { padding: 20px 16px; }
 }

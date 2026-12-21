@@ -1,7 +1,8 @@
 <script setup>
+import { confirmDialog } from '@/utils/dialog'
 import { ref, onMounted } from 'vue'
 import { DEFAULT_PAGE_SIZE } from '@/utils/pagination'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/useUserStore'
 import ExperienceFeedItem from '@/components/ExperienceFeedItem.vue'
 import { getMyExperiences, getExperienceEditor,
@@ -86,7 +87,7 @@ async function remove(row) {
   if (actingId.value !== null) return
   actingId.value = row.id
   try {
-    await ElMessageBox.confirm('旧链接将失效，评论、点赞、收藏全部清零。', '删除面经', { type: 'warning' })
+    await confirmDialog('旧链接将失效，评论、点赞、收藏全部清零。', '删除面经', { type: 'warning' })
     await deletePublication(row.id)
     ElMessage.success('面经已删除')
     await load()
@@ -124,7 +125,7 @@ onMounted(load)
           :busy="actingId === row.id" @edit="open" @remove="remove" />
       </template>
     </div>
-    <div v-if="total > 0 && !loadError" class="journal-pagination">
+    <div v-if="!loadError" class="journal-pagination">
       <BasePagination v-model:current-page="page" v-model:page-size="pageSize" :total="total" @current-change="load" @size-change="load" :disabled="loading" />
     </div>
     <el-dialog v-model="editing" class="editorial-overlay journal-editor" :title="editor?.moderationStatus === 'BLOCKED' ? '查看已下架面经' : '编辑题目面经'" width="780px" :close-on-click-modal="!saving">

@@ -33,6 +33,10 @@
 .admin-shell .el-tag, .admin-overlay .el-tag { border-radius: 2px; font-weight: 500; }
 .admin-shell .app-main .el-table { --el-table-header-bg-color: #f2efe6; --el-table-tr-bg-color: #faf8f2; --el-table-bg-color: #faf8f2; --el-table-border-color: #e1dfd5; --el-table-row-hover-bg-color: #f0ede3; --el-table-text-color: #41463c; --el-table-header-text-color: #75786d; background: #faf8f2; font-size: 13px; }
 .admin-shell .app-main .el-table__header th { background: #f2efe6; color: var(--muted); font-size: 12px; font-weight: 500; padding: 15px 0; }
+.admin-shell .el-table__header th.el-table__cell, .admin-shell .el-table__body td.el-table__cell,
+.admin-overlay .el-table__header th.el-table__cell, .admin-overlay .el-table__body td.el-table__cell { text-align: center; }
+.admin-shell .el-table .row-actions, .admin-shell .el-table .config-meta,
+.admin-overlay .el-table .row-actions, .admin-overlay .el-table .config-meta { justify-content: center; }
 .admin-shell .app-main .el-table__row .el-table__cell { padding: 15px 0; }
 .admin-shell .app-main .el-table .cell { line-height: 1.8; }
 .admin-shell .app-main .el-table__row--striped td.el-table__cell { background: #f7f5ee; }
@@ -42,21 +46,15 @@
 .admin-shell .app-main .cell-sub, .admin-shell .app-main .config-meta, .admin-shell .app-main .model-name, .admin-shell .app-main .endpoint, .admin-shell .app-main .key-status, .admin-shell .app-main .test-message, .admin-shell .app-main .secondary-text { color: var(--muted); }
 .admin-shell .app-main .row-actions { gap: 12px; }
 .admin-shell .app-main .row-actions .el-button { margin-left: 0; }
-.admin-shell .app-main .pagination-wrapper { height: 0; margin: 0; padding: 0; position: static; background: transparent; }
-.admin-shell .admin-pagination-dock { padding: 0 32px; background: var(--paper); border-top-color: var(--rule); }
-.admin-shell .admin-pagination-dock .pagination-layout { padding: 14px 0; }
+.admin-shell .app-main .pagination-wrapper { margin: 0; padding: 0 20px; position: static; background: transparent; }
+.admin-shell .app-main .pagination-wrapper:not(:has(.app-pagination)) { display: none; }
+.admin-shell .app-main .el-card__body > .app-pagination { padding: 0 20px; }
 .admin-shell .app-main .audit-detail { background: var(--paper-inset); }
 .admin-shell .app-main .failure-reason { color: var(--el-color-danger); }
 .admin-shell .el-loading-mask, .admin-overlay .el-loading-mask { background: rgba(247, 244, 237, .85); }
 .admin-shell .el-descriptions, .admin-overlay .el-descriptions { --el-descriptions-table-border: 1px solid #d8d6cb; }
 .admin-shell .el-descriptions__label, .admin-overlay .el-descriptions__label { background: var(--paper-inset) !important; color: var(--muted) !important; }
 .admin-shell .el-descriptions__content, .admin-overlay .el-descriptions__content { background: #faf8f2 !important; }
-.admin-overlay.el-dialog { padding: 28px; border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 20px 70px #282b2526; }
-.admin-overlay.el-drawer { background: #faf8f2; }
-.admin-overlay.el-message-box { background: #faf8f2; border-color: var(--rule); border-radius: 4px; padding: 24px; }
-.admin-overlay .el-message-box__title { font-family: var(--display-font); color: var(--ink); }
-.admin-overlay .el-dialog__header, .admin-overlay .el-drawer__header { padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid var(--rule); }
-.admin-overlay .el-dialog__title, .admin-overlay .el-drawer__title { color: var(--ink); font: 25px/1.5 var(--display-font); }
 .admin-overlay .el-form-item__label { color: var(--ink); font-size: 13px; }
 .admin-overlay .el-textarea__inner { background: #faf8f2; }
 .admin-overlay .el-button--primary { --el-button-hover-bg-color: #923c28; }
@@ -69,11 +67,9 @@
 .admin-overlay .detail-question p, .admin-overlay .pre-wrap { line-height: 1.9; }
 @media (max-width: 1200px) {
   .admin-shell .app-main { padding: 24px; }
-  .admin-shell .admin-pagination-dock { padding: 0 24px; }
 }
 @media (max-width: 768px) {
   .admin-shell .app-main { padding: 20px 16px; }
-  .admin-shell .admin-pagination-dock { padding: 0 16px; }
   .admin-shell .app-main .filter-bar, .admin-shell .app-main .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; }
   .admin-shell .app-main .filter-bar > .el-date-editor, .admin-shell .app-main .filters > .el-date-editor, .admin-shell .app-main .admin-filter-actions { grid-column: 1 / -1; max-width: none; }
 }
